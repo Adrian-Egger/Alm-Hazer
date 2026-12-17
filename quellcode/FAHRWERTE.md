@@ -16,7 +16,7 @@ Die Garage zeigt die Spitzenwerte der im Spiel hinterlegten Kurven. Die Drehmome
 | Beta RR 125 2T Nr. 555 | 31,8 | 20,6 | 139 |
 | Yamaha YZ450F 429 | 56,1 | 45,8 | 162 |
 | Yamaha YZ450F 429 Titan und FMF | 58,0 | 47,4 | 162 |
-| KTM 500 EXC DBR und FMF, vier Dekore | 43,3 | 40,9 | 155 |
+| KTM 500 EXC DBR und FMF, vier Dekore (aufgemacht) | 60,6 | 57,3 | 173 |
 
 Die KTM-Dekore teilen sich einen Motor. Die Yamaha erreicht mit beiden Anlagen das gleiche Übersetzungslimit, mit der Sportanlage beschleunigt sie im oberen Drehzahlbereich stärker.
 

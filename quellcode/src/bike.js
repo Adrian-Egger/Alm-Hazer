@@ -213,6 +213,8 @@ export class BikeView {
     const m = this.m = gltf; this.tilt.add(m); const s = m.getObjectByName('bike').scale.x; this.s = s; m.position.set(0, -this.r0 * s, S.base ? -S.s * 1.485 / 2 : -.72 * s);
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; if (o.material.normalMap) o.material.normalMap.anisotropy = 4; if (o.material.name === 'drl') o.material.emissiveIntensity = 2.2; } });
     for (const n of ['chassis', 'swing', 'steer', 'fork', 'wheelF', 'wheelR']) { this[n] = m.getObjectByName(n); } this.b = m.getObjectByName('bike');
+    // Seitenstaender der 500 EXC hochklappen: um den Drehpunkt am Rahmen nach hinten schwenken
+    if (S.base === 'foehn') m.traverse(o => { if (!/Seitenst/.test(o.name) || /Seitenst/.test(o.parent?.name || '')) return; const py = -.11, pz = .205, a = -1.48, c = Math.cos(a), s = Math.sin(a); o.rotation.x = a; o.position.set(0, py - (py * c - pz * s), pz - (py * s + pz * c)); });
     this.frontRadius = this.wheelF.userData.radius || S.rf || S.r || .30;
     this.rearRadius = this.wheelR.userData.radius || this.r0;
     this.armLength = Math.abs(this.wheelR.position.z) || .55;

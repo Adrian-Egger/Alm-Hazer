@@ -20,7 +20,7 @@ const save = Object.assign({ bike: 'rr555', pts: 0, best: 0, bells: [], done: []
 if(!IDS.includes(save.bike)) save.bike = "rr555";
 const store = () => { try { localStorage.setItem('gatsch-v1', JSON.stringify(save)); } catch { } };
 if (!save.gschenk) { save.coins += 500; save.gschenk = 1; store(); } // einmaliges Startgeld
-const GOALS = [['w50', 'Wheelie über 50 m'], ['w200', 'Wheelie über 200 m'], ['sch', 'Wheelie 10 m schleifen'], ['sch50', 'Wheelie 50 m schleifen'], ['st', 'Stoppie über 8 m'], ['dr', 'Drift über 40 m'], ['j25', 'Sprung über 25 m'], ['air', '2,2 Sekunden in der Luft'], ['flip', 'Backflip landen'], ['sup', 'Superman landen'], ['spin', '360 landen'], ['c5', 'Combo mit 5.000 Punkten'], ['c20', 'Combo mit 20.000 Punkten'], ['alm', 'Rauf zur Alm'], ['v', '140 km/h fahren'], ['car', '5 Autos knapp überholen'], ['bell', 'Alle 15 Kuhglocken finden'], ['kart', 'Kartbahn unter 38 Sekunden'], ['cross', 'Crossstrecke unter 80 Sekunden'], ['drag', '400 Meter unter 13 Sekunden'], ['tun', 'Durch den langen Tunnel'], ['ok', 'Nach Oberkrach fahren'], ['j50', 'Sprung über 50 m']];
+const GOALS = [['w50', 'Wheelie über 50 m'], ['w200', 'Wheelie über 200 m'], ['sch', 'Wheelie 10 m schleifen'], ['sch50', 'Wheelie 50 m schleifen'], ['st', 'Stoppie über 8 m'], ['dr', 'Drift über 40 m'], ['j25', 'Sprung über 25 m'], ['air', '2,2 Sekunden in der Luft'], ['flip', 'Backflip landen'], ['sup', 'Superman landen'], ['spin', '360 landen'], ['c5', 'Combo mit 5.000 Punkten'], ['c20', 'Combo mit 20.000 Punkten'], ['alm', 'Rauf zur Alm'], ['v', '140 km/h fahren'], ['car', '5 Autos knapp überholen'], ['bell', 'Alle 15 Kuhglocken finden'], ['kart', 'Kartbahn unter 38 Sekunden'], ['cross', 'Crossstrecke unter 150 Sekunden'], ['drag', '400 Meter unter 13 Sekunden'], ['tun', 'Durch den langen Tunnel'], ['ok', 'Nach Oberkrach fahren'], ['j50', 'Sprung über 50 m']];
 
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('msg').textContent = 'Dein Browser kann kein WebGL. Probier Chrome oder Firefox.'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
@@ -123,7 +123,7 @@ const sec = t => t.toFixed(1).replace('.', ',') + ' s'; const LAP = { r: null, l
 function lap(dt) {
   const L = LAP; let best = 1e9, bi = -1, br = null; for (const r of world.roads) if (r.id === 'kart' || r.id === 'cross') for (let i = 0; i < r.s.length; i++) { const q = r.s[i], d = (q.x - B.x) ** 2 + (q.z - B.z) ** 2; if (d < best) { best = d; bi = i; br = r; } }
   const off = Math.sqrt(best) > br.w / 2 + 3.5; if (L.r !== br || off) { L.out += dt; if (L.r !== br && !off || L.out > 4) { Object.assign(L, { r: off ? null : br, last: bi, acc: 0, on: false, out: 0 }); } } else L.out = 0;
-  if (L.r === br && !off && L.last >= 0) { const n = br.s.length; let d = bi - L.last; if (d > n / 2) d -= n; if (d < -n / 2) d += n; if (Math.abs(d) > n * .07) L.on = false; L.acc += d; if (L.last > n * .8 && bi < n * .2 && d > 0) { if (L.on && L.acc > n * .9) { const b = save.rec[br.id]; save.pts += 1500; $('pts').textContent = fmt(save.pts); if (!b || L.t < b) { save.rec[br.id] = L.t; toast(`${br.name}: neue Bestzeit ${sec(L.t)}`); } else toast(`${br.name}: ${sec(L.t)}`); store(); sound.bank(3000); if (br.id === 'kart' && L.t < 38) goal('kart'); if (br.id === 'cross' && L.t < 80) goal('cross'); } L.on = true; L.t = 0; L.acc = 0; } L.last = bi; }
+  if (L.r === br && !off && L.last >= 0) { const n = br.s.length; let d = bi - L.last; if (d > n / 2) d -= n; if (d < -n / 2) d += n; if (Math.abs(d) > n * .07) L.on = false; L.acc += d; if (L.last > n * .8 && bi < n * .2 && d > 0) { if (L.on && L.acc > n * .9) { const b = save.rec[br.id]; save.pts += 1500; $('pts').textContent = fmt(save.pts); if (!b || L.t < b) { save.rec[br.id] = L.t; toast(`${br.name}: neue Bestzeit ${sec(L.t)}`); } else toast(`${br.name}: ${sec(L.t)}`); store(); sound.bank(3000); if (br.id === 'kart' && L.t < 38) goal('kart'); if (br.id === 'cross' && L.t < 150) goal('cross'); } L.on = true; L.t = 0; L.acc = 0; } L.last = bi; }
   if (L.on) L.t += dt; const e = $('lap'); e.classList.toggle('on', !!L.r); if (L.r) e.textContent = `${L.r.name}  ${L.on ? sec(L.t) : 'Über den Start fahren'}${save.rec[L.r.id] ? '  Best ' + sec(save.rec[L.r.id]) : ''}`;
 }
 // 400 Meter auf dem Flugplatz: stehend vor der Startlinie anstellen, dann laeuft die Zeit
@@ -289,28 +289,35 @@ function fire(dt) {
   const active=(mode==='ride'&&!B.crash)||rev>0;
   const shots=exhaustFX.step(dt,B,active && tuned);
   if(tuned){
-    bang.reset(); two.reset();
+    two.reset();
     for(const {k,v} of shots){
       if(B.spec.two)sound.crack(v);else sound.bang(k,v);
       flames.fire(B.spec.two ? Math.min(k,1):k,v);
       if(leute)leute.bang=Math.min(1,leute.bang+.13);
       if(mode==='ride')shake=Math.max(shake,k*.035);
     }
+    // Schaltknaller auch mit Tuningteilen: Gas gilt als offen, damit nur die Schalt-Ereignisse kommen (Gas zu macht exhaustFX)
+    if(active)for(const e of bang.step(dt,1,B.rpm,false))shot(e,1,false);else bang.reset();
     flames.step(dt,view.b,cam);
     return;
   }
-  const on = mode === 'ride' && !B.crash || rev > 0, pop = sound.tn?.pop ?? 1; if ((B.spec.pb || B.spec.cc > 50) && on) for (const e of two.step(dt, B.thr, B.rpm, B.rpm > .985 && B.thr > .5)) { if (Math.random() > pop * 1.1) continue; e.v *= .45 + .55 * Math.min(1.15, pop); if (e.cut) { sound.miss = e.cut; continue; } shake = Math.max(shake, e.v * .07); sound.crack(e.v * (B.spec.cc ? .55 : 1), e.when); if (leute) leute.bang = Math.min(1, leute.bang + e.v * .2); } else two.reset();
-  if (profile(B.spec.id) !== 'foehn' || !on) { bang.reset(); flames.step(dt, view.b, cam); return; }
-  for (const e of bang.step(dt, B.thr, B.rpm, B.rpm > .985 && B.thr > .5)) {
-    if (Math.random() > pop * 1.1) continue; e.v *= .45 + .55 * Math.min(1.15, pop); sound.bang(B.spec.flame ? e.k : Math.min(e.k, 1), e.v); if (!B.spec.flame) continue; flames.fire(e.k, e.v); if (leute) leute.bang = Math.min(1, leute.bang + e.k * .16); if (e.k) shake = Math.max(shake, e.k * .07); const { P, D } = flames.tip(view.b);
+  const on = mode === 'ride' && !B.crash || rev > 0, pop = sound.tn?.pop ?? 1, twoPops = (B.spec.pb || B.spec.cc > 50) && on; if (twoPops) for (const e of two.step(dt, B.thr, B.rpm, B.rpm > .985 && B.thr > .5)) { if (Math.random() > pop * 1.1) continue; e.v *= .45 + .55 * Math.min(1.15, pop); if (e.cut) { sound.miss = e.cut; continue; } shake = Math.max(shake, e.v * .07); sound.crack(e.v * (B.spec.cc ? .55 : 1), e.when); if (leute) leute.bang = Math.min(1, leute.bang + e.v * .2); } else two.reset();
+  if (!on) { bang.reset(); flames.step(dt, view.b, cam); return; }
+  // alle Bikes: Knallen und Flammen beim Schalten und beim Gas zumachen
+  for (const e of bang.step(dt, B.thr, B.rpm, B.rpm > .985 && B.thr > .5)) shot(e, pop, twoPops);
+  flames.step(dt, view.b, cam);
+}
+function shot(e, pop, quiet) { // ein Knaller: Ton (beim Zweitakter macht TwoPop schon Ton), Flamme, Funken
+  pop = Math.max(pop, .85); // auch mit Serienauspuff knallt es zuverlaessig
+  {
+    if (Math.random() > pop * 1.1) return; e.v *= .45 + .55 * Math.min(1.15, pop); if (!quiet) { if (B.spec.two) sound.crack(e.v * (B.spec.cc ? .55 : 1)); else sound.bang(e.k, e.v); } flames.fire(B.spec.two ? Math.min(e.k, 1) : e.k, e.v); if (leute) leute.bang = Math.min(1, leute.bang + e.k * .16); if (e.k && mode === 'ride') shake = Math.max(shake, e.k * .07); const { P, D } = flames.tip(view.b);
     for (let i = 0; i < e.k * 4; i++) { const q = 3 + Math.random() * 6; puff(P.x, P.y, P.z, B.vx + D.x * q + (Math.random() - .5) * 2.4, D.y * q + (Math.random() - .5) * 2, B.vz + D.z * q + (Math.random() - .5) * 2.4, [1, .5 + Math.random() * .4, .12], 1, .018 + Math.random() * .02, .12 + Math.random() * .22, 6); }
     if (e.k === 2) puff(P.x + D.x * .4, P.y + .1, P.z + D.z * .4, B.vx * .6 + D.x * 2, .5, B.vz * .6 + D.z * 2, [.16, .15, .15], .22, .16, .55);
   }
-  flames.step(dt, view.b, cam);
 }
 function events() {
   for (const [n, d] of B.ev) {
-    if (n === 'thump') { sound.thump(d); shake = Math.max(shake, d * .5); } if (n === 'shift' || n === 'down' && B.man) sound.shift(); if (n === 'ueberdreht') { two.was = bang.was = 1; two.over = 0; bang.over = bang.cool = 0; shake = Math.max(shake, .25 + Math.min(d, 1) * .35); } if (profile(B.spec.id) === 'foehn' && (n === 'shift' || n === 'down')) bang.shift(n === 'shift', B.thr, B.rpm); if (n === 'land') { if (d.vn > 2.5) { sound.thump(d.vn / 10); shake = Math.max(shake, d.vn * .05); for (let i = 0; i < 12; i++) puff(B.x, B.y + .1, B.z, (Math.random() - .5) * 6 + B.vx * .3, Math.random() * 1.6, (Math.random() - .5) * 6 + B.vz * .3, B.surf === 'asphalt' ? [.5, .5, .5] : [.45, .36, .22], .35, .3, .7); } T.land(d); }
+    if (n === 'thump') { sound.thump(d); shake = Math.max(shake, d * .5); } if (n === 'shift' || n === 'down' && B.man) sound.shift(); if (n === 'ueberdreht') { two.was = bang.was = 1; two.over = 0; bang.over = bang.cool = 0; shake = Math.max(shake, .25 + Math.min(d, 1) * .35); } if (n === 'shift' || n === 'down') bang.shift(n === 'shift', B.thr, B.rpm); if (n === 'land') { if (d.vn > 2.5) { sound.thump(d.vn / 10); shake = Math.max(shake, d.vn * .05); for (let i = 0; i < 12; i++) puff(B.x, B.y + .1, B.z, (Math.random() - .5) * 6 + B.vx * .3, Math.random() * 1.6, (Math.random() - .5) * 6 + B.vz * .3, B.surf === 'asphalt' ? [.5, .5, .5] : [.45, .36, .22], .35, .3, .7); } T.land(d); }
     if (n === 'band') { shake = Math.max(shake, .75 * d); view.b.updateWorldMatrix(true, false); const p = flames.tip(view.b).P; for (let i = 0; i < 9 * d; i++) puff(p.x, p.y, p.z, B.vx * .7 + (Math.random() - .5) * 1.6, .4 + Math.random() * .8, B.vz * .7 + (Math.random() - .5) * 1.6, [.74, .77, .82], .16, .16, .8); }
     if (n === 'scrape') { sound.thump(.35); shake = Math.max(shake, .25); }
     if (n === 'crash') { sound.crash(); T.lose(); shake = 1; $('why').textContent = d; $('why').classList.add('on'); for (let i = 0; i < 22; i++) puff(B.x, B.y + .4, B.z, (Math.random() - .5) * 8 + B.vx * .4, Math.random() * 4, (Math.random() - .5) * 8 + B.vz * .4, [.42, .38, .3], .5, .4, 1.1); }

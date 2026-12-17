@@ -45,7 +45,8 @@ const ROADS = [
   { id: 'schotter', w: 4.6, type: 'gravel', p: [[-350, 150], [-395, 60], [-385, -40], [-330, -120], [-310, -210], [-235, -295], [-130, -325], [-50, -322], [15, -350]] },
   { id: 'kart', w: 9, closed: true, type: 'asphalt', kerb: true, step: 2, name: 'Kartbahn', p: [[112, 183], [150, 180], [180, 190], [186, 210], [166, 224], [130, 214], [112, 228], [128, 246], [166, 242], [186, 258], [172, 284], [126, 290], [90, 280], [92, 252], [78, 228], [72, 200]] },
   { id: 'kartzu', w: 5.5, type: 'asphalt', p: [[30, 229], [52, 222], [76, 220]] },
-  { id: 'cross', w: 7, closed: true, type: 'dirt', step: 1, name: 'Crossstrecke', p: [[-60, -54], [-15, -54], [30, -46], [74, -56], [106, -40], [98, -10], [60, -14], [24, 2], [40, 28], [84, 24], [94, 46], [56, 58], [4, 48], [-26, 20], [-60, 32], [-92, 46], [-114, 20], [-74, 2], [-66, -18], [-100, -24], [-96, -48]] },
+  // grosse MX-Strecke: lange Gerade im Sueden, zwei Spitzkehren im Osten, S-Kurve in der Mitte, Rueckweg im Norden
+  { id: 'cross', w: 8, closed: true, type: 'dirt', step: 1, name: 'Crossstrecke', p: [[-120, -62], [-60, -62], [0, -58], [60, -60], [120, -62], [168, -56], [196, -36], [194, -8], [170, 4], [125, -8], [80, -26], [40, -30], [6, -22], [-8, -4], [12, 16], [60, 16], [110, 22], [150, 34], [176, 50], [140, 64], [80, 62], [20, 60], [-40, 52], [-92, 46], [-138, 34], [-164, 6], [-158, -30]] },
   { id: 'crosszu', w: 4.6, type: 'gravel', p: [[-130, 90], [-118, 66], [-98, 50]] },
   { id: 'seeweg', w: 4.2, type: 'gravel', p: [[225, 70], [215, 140], [200, 200], [215, 260], [200, 300]] },
   { id: 'ring', w: 7.4, closed: true, type: 'asphalt', name: 'Osttal', p: [[757, 142], [800, 212], [885, 248], [985, 226], [1052, 160], [1072, 60], [1040, -50], [960, -122], [860, -134], [772, -88], [728, -8], [727, 75]] },
@@ -143,7 +144,13 @@ export class World {
     const s = r.s, n = s.length, bend = i => { const a = s[i % n], b = s[(i + 9) % n]; return Math.abs(a.dx * b.dz - a.dz * b.dx); }, up = (a, L, f) => { for (let k = 0; k <= L; k++) { const q = s[(a + k) % n]; q.h = q.hb + Math.max(q.h - q.hb, f(k)); } };
     const ease = t => t * t * (3 - 2 * t), K = [
       [26, k => 1.75 * ease(clamp(k / 7, 0, 1)) * ease(clamp((26 - k) / 11, 0, 1))], [30, k => k < 4 || k > 28 ? 0 : .42 * Math.sin((k - 4) / 24 * Math.PI * 10 - 1.57) + .42],
-      [24, k => 1.35 * Math.max(ease(clamp(k / 5, 0, 1)) * ease(clamp((9 - k) / 4, 0, 1)), ease(clamp((k - 13) / 4, 0, 1)) * ease(clamp((24 - k) / 6, 0, 1)))], [20, k => 1.1 * Math.sin(Math.PI * k / 20) ** 2], [30, k => 2.2 * ease(clamp(k / 8, 0, 1)) * ease(clamp((30 - k) / 13, 0, 1))]];
+      [24, k => 1.35 * Math.max(ease(clamp(k / 5, 0, 1)) * ease(clamp((9 - k) / 4, 0, 1)), ease(clamp((k - 13) / 4, 0, 1)) * ease(clamp((24 - k) / 6, 0, 1)))], [20, k => 1.1 * Math.sin(Math.PI * k / 20) ** 2], [30, k => 2.2 * ease(clamp(k / 8, 0, 1)) * ease(clamp((30 - k) / 13, 0, 1))],
+      // grosser Double: Absprung und Landehuegel mit Luecke dazwischen
+      [38, k => 2.6 * Math.max(ease(clamp(k / 7, 0, 1)) * ease(clamp((11 - k) / 3, 0, 1)), ease(clamp((k - 21) / 4, 0, 1)) * ease(clamp((38 - k) / 11, 0, 1)))],
+      // lange Wellen (Whoops)
+      [44, k => k < 4 || k > 40 ? 0 : .55 * Math.sin((k - 4) / 36 * Math.PI * 12 - 1.57) + .55],
+      // Step-up: kurzer Absprung auf ein hoeheres Plateau
+      [32, k => Math.max(1.5 * ease(clamp(k / 6, 0, 1)) * ease(clamp((10 - k) / 3, 0, 1)), 1.9 * ease(clamp((k - 13) / 3, 0, 1)) * ease(clamp((32 - k) / 10, 0, 1)))]];
     let j = 0; r.feat = []; for (let i = 14; i < n - 30;) { const L = K[j % K.length][0]; let ok = true; for (let k = -6; k < L + 4; k++) if (bend(i + k + n) > .30) ok = false; if (ok) { up(i, L, K[j % K.length][1]); r.feat.push(i); j++; i += L + 14; } else i += 3; }
   }
   carve() {
