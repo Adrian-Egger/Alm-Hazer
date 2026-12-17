@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Vollgas Supermoto</title>
+<meta name="claude:search" content="Ein 3D-Supermoto-Spiel im Browser. Man sucht sich eines von vier Motorrädern aus und fährt frei durch ein Alpental mit Dorf, See, Passstraße, Alm, Trickplatz, Kartbahn und Crossstrecke mit Rundenzeit. Punkte gibt es für Wheelies, Stoppies, Drifts, Sprünge, Backflips und Superman. Motorradspiel, Open World, Stunt-Spiel, dirt bike game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#14161b;--plate:#f6f5f1;--red:#d3141c;--line:#14161b22}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#8fb4d4;color:var(--ink);font:500 18px/1.35 "Barlow Condensed","Arial Narrow",Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;border-radius:5px}
+button:focus-visible{outline:3px solid #1742c8;outline-offset:2px}
+h1,h2,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.garage .hud,.ride #garage,body:not(.ride) .hud,body:not(.garage) #garage{display:none!important}
+#garage .hd{flex-wrap:wrap;gap:2px 10px}@media(max-width:819px){.shop #shopIn .sw:not(.fin){display:flex;overflow-x:auto;touch-action:pan-x;padding-bottom:4px}.shop #shopIn .sw:not(.fin) button{flex:none}.shop.farben #bt{display:none}.shop.farben #bn{font-size:30px}.shop.farben #garage .in>.sp{min-height:32vh}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Spielansicht"></canvas>
+
+<style>
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:var(--red);color:#fff;text-align:center;z-index:9}
+#load h1{font:italic 800 clamp(46px,11vw,120px)/.9 "Barlow Condensed","Arial Narrow",Arial}
+#load div{height:10px;background:#0003;width:min(70vw,460px);margin:auto;border-radius:5px;overflow:hidden}#bar{display:block;height:100%;width:2%;background:#fff;transition:width .2s}
+</style>
+<div id="load"><h1>Vollgas Supermoto</h1><div><i id="bar"></i></div><p id="msg">Bikes werden aus der Garage geholt</p></div>
+
+<style>
+#garage{position:fixed;inset:0;pointer-events:none;overflow:auto;touch-action:pan-y}#garage *{touch-action:pan-y}
+#garage .in{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;width:min(400px,100%);padding:26px 24px;pointer-events:auto;background:linear-gradient(90deg,#f6f5f1f2 82%,#f6f5f100);padding-right:56px;gap:16px}
+#garage h1{font:italic 800 25px/1 "Barlow Condensed","Arial Narrow",Arial;color:var(--red)}
+#bn{font:italic 800 clamp(46px,6vw,62px)/.92 "Barlow Condensed","Arial Narrow",Arial}#bt{font-weight:600;font-size:20px;margin:4px 0 8px}
+.pick{display:flex;gap:6px;margin:14px 0}.pick button{flex:1;font:italic 800 25px/1 "Barlow Condensed","Arial Narrow",Arial;background:#fff;box-shadow:inset 0 0 0 2px var(--line)}.pick button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
+#bars li{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;line-height:1.5}#bars i{height:9px;background:#14161b1f;border-radius:2px;overflow:hidden}#bars b{display:block;height:100%;background:var(--red);transition:width .3s}
+#go{width:100%;background:var(--red);color:#fff;font:italic 800 34px/1 "Barlow Condensed","Arial Narrow",Arial;min-height:62px}#go:hover{background:#b40f16}
+.sub{display:flex;gap:8px;margin-top:8px}.sub button{flex:1;background:var(--ink);color:#fff;font-weight:700;font-size:20px}
+#rec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}#rec dt{font-size:16px;opacity:.75}#rec dd{font:700 22px/1.1 "Barlow Condensed","Arial Narrow",Arial}
+details summary{cursor:pointer;font-weight:700;font-size:20px;min-height:36px}#goals li{padding:2px 0 2px 24px;position:relative}#goals li::before{content:"";position:absolute;left:2px;top:8px;width:12px;height:12px;box-shadow:inset 0 0 0 2px var(--ink)}#goals li.d{opacity:.62}#goals li.d::before{background:var(--red);box-shadow:none}
+.arr{position:fixed;right:22px;bottom:22px;display:flex;gap:8px;pointer-events:auto}.arr button{width:56px;min-height:56px;background:var(--plate);font-size:30px;font-weight:700}
+@media(max-width:819px){#garage .in{width:100%;padding:14px 16px;background:none}#garage .in>*{background:#f6f5f1ee;padding:12px 14px;border-radius:6px}#garage .in>.sp{flex:1;min-height:34vh;background:none;padding:0}#bx{display:none}#bn{font-size:40px}.arr{display:none}.pick{margin:8px 0}}
+@media(min-width:820px){.sp{display:none}}
+@media(max-height:560px){#bars,#bx{display:none}#garage .in{justify-content:flex-start;gap:10px;padding-top:14px}#garage .in>.sp{min-height:20vh}}
+.hd h1{white-space:nowrap}.hd{display:flex;justify-content:space-between;align-items:center;gap:10px}.mz{font-weight:600;white-space:nowrap}.mz b{font:italic 800 25px/1 "Barlow Condensed","Arial Narrow",Arial;font-variant-numeric:tabular-nums}.mz i{display:inline-block;width:17px;height:17px;border-radius:50%;background:#f0b428;box-shadow:inset 0 0 0 3px #b37a00;margin-right:6px;vertical-align:-2px}
+#shopB{width:100%;margin-top:8px;background:#fff;box-shadow:inset 0 0 0 3px var(--ink);font:italic 800 26px/1 "Barlow Condensed","Arial Narrow",Arial;min-height:54px}#shopB span{font:600 18px/1 "Barlow Condensed","Arial Narrow",Arial;margin-left:6px}
+#shop,.shop .noshop,.shop #bx{display:none}.shop #shop{display:block}.shop .arr{display:none}.shop #garage .in{justify-content:flex-start}
+.tabs{display:flex;gap:6px;margin-bottom:6px}.tabs button{flex:1;font:italic 800 25px/1 "Barlow Condensed","Arial Narrow",Arial;background:#fff;box-shadow:inset 0 0 0 2px var(--line)}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
+#shop h3{font:700 21px/1.2 "Barlow Condensed","Arial Narrow",Arial;margin:14px 0 6px}.opts{display:grid;gap:5px}.opts button{display:grid;grid-template-columns:1fr auto;gap:0 10px;text-align:left;background:#fff;padding:7px 12px;box-shadow:inset 0 0 0 2px var(--line)}.opts b{font-weight:700;font-size:20px;line-height:1.15}.opts span{grid-column:1;font-size:16px;line-height:1.2}.opts em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-weight:700;text-align:right}.opts button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--red)}
+.sw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.sw button{display:flex;align-items:center;gap:9px;background:#fff;padding:0 10px;font-weight:600;box-shadow:inset 0 0 0 2px var(--line);text-align:left;line-height:1.1}.sw i{flex:none;width:26px;height:26px;border-radius:4px;box-shadow:inset 0 0 0 1px #14161b55}.sw button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--red)}.fin{grid-template-columns:repeat(3,minmax(0,1fr))}.fin button{justify-content:center}
+.pick{display:grid;grid-template-columns:repeat(3,1fr)}.pick button{min-height:42px;font-size:23px}.shop.farben .pick{display:none}.garage:not(.shop) #bn{font-size:46px}.shop #shopIn .sw{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.shop #shopIn .sw button{min-height:40px;padding:0 7px;gap:7px;font-size:16px;overflow-wrap:anywhere}.sw i{width:20px;height:20px}.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.cols button{min-width:0;min-height:44px;padding:0;border-radius:5px;box-shadow:inset 0 0 0 1px #14161b66}.cols button:first-child{grid-column:span 2;font-weight:700;font-size:17px}.cols button[aria-pressed=true]{outline:3px solid var(--red);outline-offset:1px}
+#orig{text-decoration:underline;font-weight:600;margin-top:6px}.foot{position:sticky;bottom:0;background:#f6f5f1;padding:8px 0 12px;margin-top:14px}#note{font-weight:700;min-height:0}#buy{width:100%;background:var(--red);color:#fff;font:italic 800 27px/1 "Barlow Condensed","Arial Narrow",Arial;min-height:56px}#buy:disabled{background:#14161b24;color:var(--ink);cursor:default}
+.shop .hd h1{display:none}.shop .hd{justify-content:flex-start}.shop #bn{font-size:40px}.shop #bt{margin:2px 0 0}.shop .pick{margin:8px 0}.shop.farben #bars,.shop #bars li:nth-child(2){display:none}.shop #garage .in{gap:8px;padding-top:16px}.shop #bars li{line-height:1.25;font-size:16px}
+@media(min-width:820px){.shop #garage .in{width:460px}}
+@media(max-width:819px){.shop #garage .in>.sp{min-height:38vh}}
+@media(max-height:560px){.shop .foot{position:static}}
+</style>
+<main id="garage"><div class="in">
+ <div class="hd"><h1>Vollgas Supermoto</h1><p class="mz"><i></i><b id="c2">0</b> Münzen</p></div>
+ <div class="sp"></div>
+ <div><h2 id="bn"></h2><p id="bt"></p><p id="bx"></p>
+  <div class="pick"><button id="b50" data-b="gelse">50 ccm</button><button id="b125" data-b="hornisse">125 ccm</button><button id="b450" data-b="lawine">450 ccm</button><button id="b500" data-b="foehn">500 ccm</button></div><ul id="bars"></ul></div>
+ <div class="noshop"><button id="go">Losfahren</button><button id="shopB">Werkstatt <span>Teile und Farben</span></button><div class="sub"><button id="go2">Trickplatz</button><button id="go3">Auf die Alm</button></div><div class="sub"><button id="go4">Kartbahn</button><button id="go5">Cross</button></div><div class="sub"><button id="go6">Flugplatz</button><button id="go7">Steinbruch</button></div></div>
+ <section id="shop"><div class="tabs"><button id="tabT">Teile</button><button id="tabF">Farben</button></div><div id="shopIn"></div><div class="foot"><p id="note" role="status"></p><button id="buy"></button><div class="sub"><button id="hear">Motor anhören</button><button id="back">Fertig</button></div></div></section>
+ <dl id="rec" class="noshop"></dl>
+ <details class="noshop"><summary>Ziele, <span id="gs"></span></summary><ul id="goals"></ul></details>
+ <div class="noshop"><button id="ql" style="text-decoration:underline;font-weight:600"></button></div>
+</div><div class="arr"><button id="prev" aria-label="Voriges Bike">‹</button><button id="next" aria-label="Nächstes Bike">›</button></div></main>
+
+<style>
+.hud{position:fixed;pointer-events:none}.hud button{pointer-events:auto}
+#sp{right:18px;bottom:18px;background:var(--plate);border-radius:7px;padding:8px 16px 12px;width:226px;box-shadow:inset 0 0 0 3px var(--ink)}
+#sp div{display:flex;align-items:baseline;justify-content:space-between}#kmh{font:italic 800 74px/.85 "Barlow Condensed","Arial Narrow",Arial;font-variant-numeric:tabular-nums}#gear{font:italic 800 46px/.9 "Barlow Condensed","Arial Narrow",Arial;color:var(--red)}
+.rp{height:11px;background:#14161b22;margin-top:8px;overflow:hidden;border-radius:2px}#rpm{display:block;height:100%;background:var(--ink);transform-origin:0 0}#rpm.pb{background:#f07800}.rp{position:relative}#pbz{position:absolute;top:0;right:0;height:4px;background:#ffb400}#rpm.red{background:var(--red)}
+#map{left:18px;bottom:18px;width:172px;height:172px;border-radius:50%;box-shadow:0 0 0 4px var(--plate),0 0 0 6px var(--ink)}
+#top{left:18px;top:16px;display:flex;gap:8px}#top p{background:var(--plate);border-radius:5px;padding:5px 12px;font-weight:600}#top b{font:italic 800 25px/1 "Barlow Condensed","Arial Narrow",Arial;margin-left:4px;font-variant-numeric:tabular-nums}
+#cplus{display:inline-block;margin-left:6px;color:#8a5a00;font:italic 800 25px/1 "Barlow Condensed","Arial Narrow",Arial;max-width:0;opacity:0;overflow:hidden;vertical-align:-5px}#cplus.on{animation:cp 2.4s}@keyframes cp{0%{opacity:0;max-width:0}12%,75%{opacity:1;max-width:80px}100%{opacity:0;max-width:0}}
+#tools{right:18px;top:16px;display:flex;gap:6px}#tools button{background:var(--plate);padding:0 12px;font-weight:600}
+#combo{left:50%;bottom:24px;transform:translate(-50%,24px);opacity:0;text-align:center;transition:.2s;width:min(560px,calc(100vw - 460px));color:#fff;text-shadow:0 2px 0 #14161b,0 0 14px #14161bcc}#combo.on{opacity:1;transform:translate(-50%,0)}
+#combo p{font-weight:700;font-size:23px;line-height:1.15}#combo div{font:italic 800 54px/1 "Barlow Condensed","Arial Narrow",Arial;font-variant-numeric:tabular-nums}#cm{background:var(--red);padding:0 12px 0 9px;margin-left:12px;border-radius:5px;text-shadow:none}#combo i{display:block;height:6px;background:#14161b88;width:220px;margin:8px auto 0;border-radius:3px;overflow:hidden}#ct{display:block;height:100%;background:#fff}
+#combo.ok div{transform:scale(1.15);transition:.15s}#combo.lost{filter:grayscale(1);opacity:.5!important}
+#bal{left:50%;top:22%;width:230px;height:16px;margin-left:-115px;border-radius:4px;opacity:0;transition:opacity .15s;background:linear-gradient(90deg,#f6f5f1 0 34%,#46b04a 34% 56%,#f2c500 56% 84%,transparent 84%),repeating-linear-gradient(115deg,#d3141c 0 6px,#f6f5f1 6px 11px);box-shadow:0 0 0 3px var(--ink)}#bal.on{opacity:1}#bal.hot{box-shadow:0 0 0 3px var(--ink),0 0 0 7px var(--red)}#ba{position:absolute;top:-7px;width:6px;height:30px;margin-left:-3px;background:var(--ink);box-shadow:0 0 0 2px #fff}
+.sag{position:fixed;left:0;top:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .18s;background:#fff;color:#14161b;border:3px solid #c4161d;border-radius:14px;padding:6px 13px 7px;font:700 19px/1.15 "Barlow Condensed","Arial Narrow",Arial,sans-serif;max-width:230px;text-align:center}.sag.nett{border-color:#2f7a3c}.sag.on{opacity:1}.sag:after{content:"";position:absolute;left:50%;bottom:-10px;width:13px;height:13px;margin-left:-8px;background:#fff;border:solid #c4161d;border-width:0 3px 3px 0;transform:rotate(45deg)}.sag.nett:after{border-color:#2f7a3c}body.garage .sag{display:none}
+body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:top}
+#toast,#why{left:50%;transform:translate(-50%,-20px);opacity:0;transition:.22s;text-align:center}#toast{top:74px;background:var(--plate);box-shadow:inset 0 0 0 3px var(--ink);border-radius:6px;padding:8px 20px;font-weight:700;font-size:23px;max-width:92vw}#toast.on,#why.on{opacity:1;transform:translate(-50%,0)}
+#lap{left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:5px;padding:7px 16px;font:italic 800 23px/1.2 "Barlow Condensed","Arial Narrow",Arial;font-variant-numeric:tabular-nums;white-space:pre;display:none}#lap.on{display:block}
+@media(max-width:1400px){#lap{top:68px}#toast{top:112px}}@media(max-width:819px){#lap{top:112px}#toast{top:156px}}
+#why{top:34%;font:italic 800 clamp(50px,9vw,104px)/.95 "Barlow Condensed","Arial Narrow",Arial;color:#fff;text-shadow:0 4px 0 var(--red),0 0 24px #14161b99;width:94vw}
+#help{left:18px;top:74px;background:#f6f5f1f2;border-radius:7px;padding:14px 18px;display:none;width:430px;max-width:94vw;font-size:17px}#help.on{display:block}#help table{border-spacing:0 4px}#help td{vertical-align:top}#help td:first-child{padding-right:14px;font-weight:700;width:118px}
+.tc{display:none}.tc button{background:#f6f5f1cc;border-radius:50%;width:66px;height:66px;font-weight:700;font-size:17px;line-height:1;box-shadow:inset 0 0 0 2px #14161b55;touch-action:none}.tc button.dn{background:var(--red);color:#fff}
+@media(pointer:coarse){.tc{display:flex}#sp{left:50%;right:auto;bottom:10px;transform:translateX(-50%);width:150px;padding:5px 12px 8px}#kmh{font-size:46px}#gear{font-size:32px}#map{width:96px;height:96px;left:14px;top:66px;bottom:auto}#combo{bottom:108px;width:60vw}#combo div{font-size:38px}#combo p{font-size:18px}#tl{left:14px;bottom:18px;gap:10px}#tl button{width:76px;height:76px;font-size:36px}#tr{right:12px;bottom:16px;display:grid;grid-template-columns:repeat(3,auto);gap:8px}#help{display:none!important}#hb,#cam{display:none}#top p{padding:4px 9px}#bal{top:17%}}
+@media(max-width:819px){#top{top:68px}#help{top:114px}}
+@media(max-width:819px) and (pointer:coarse){#map{top:116px}}
+@media(pointer:coarse) and (orientation:portrait){#sp{bottom:auto;top:116px;left:auto;right:14px;transform:none}#toast{top:230px}#combo{bottom:220px;width:92vw}#tl{gap:6px}#tl button{width:62px;height:62px}#tr button{width:60px;height:60px;font-size:16px}}
+@media(max-width:760px) and (pointer:fine){#map{width:120px;height:120px}#combo{bottom:150px;width:92vw}#combo div{font-size:40px}}
+</style>
+<div class="hud" id="top"><p>Punkte <b id="pts">0</b></p><p>Münzen <b id="coins">0</b><span id="cplus"></span></p><p>Glocken <b id="bells">0</b></p></div>
+<div class="hud" id="tools"><button id="hb">Steuerung</button><button id="cam">Kamera</button><button id="snd">Ton aus</button><button id="rst">Aufstellen</button><button id="menu">Garage</button></div>
+<canvas class="hud" id="map" width="344" height="344" aria-label="Karte"></canvas>
+<div class="hud" id="sp"><div><span id="kmh">0</span><span>km/h</span><span id="gear">1</span></div><div class="rp"><i id="rpm" style="width:100%"></i><b id="pbz"></b></div></div>
+<div class="hud" id="combo"><p id="cl"></p><div><span id="cp"></span><span id="cm"></span></div><i><b id="ct"></b></i></div>
+<div class="hud" id="bal"><i id="ba"></i></div>
+<div class="hud" id="lap"></div>
+<div class="hud" id="toast" role="status"></div><div class="hud" id="why"></div>
+<div class="hud" id="help"><table><tbody>
+<tr><td>W / S</td><td>Gas / Vorderbremse</td></tr><tr><td>A / D</td><td>Lenken</td></tr>
+<tr><td>Shift links oder Pfeil runter</td><td>Nach hinten lehnen: Wheelie, in der Luft Backflip</td></tr>
+<tr><td>Schleifen</td><td>Im Wheelie mit Gefühl bis in den gestreiften Bereich ziehen, dann das Gas dosieren. Leertaste holt di wieder runter</td></tr>
+<tr><td>Enter, Shift rechts</td><td>Selber rauf- und runterschalten. G: Automatik</td></tr>
+<tr><td>S + W im Stand</td><td>Voll in den Begrenzer drehen</td></tr>
+<tr><td>Pfeil rauf</td><td>Nach vorn lehnen, mit S ein Stoppie</td></tr>
+<tr><td>Leertaste</td><td>Hinterbremse: Drift, holt den Wheelie runter. In der Luft mit A / D drehen</td></tr>
+<tr><td>E, Q, F, X</td><td>Superman, No Hander, Heel Clicker, Nac Nac (in der Luft halten, vorm Landen loslassen)</td></tr>
+<tr><td>R, C, M, Esc</td><td>Aufstellen, Kamera, Ton, Garage</td></tr></tbody></table></div>
+<div class="hud tc" id="tl"><button data-t="l" aria-label="Links">‹</button><button data-t="r" aria-label="Rechts">›</button></div>
+<div class="hud tc" id="tr"><button data-t="trick">Trick</button><button data-t="fw">Vor</button><button data-t="back">Wheelie</button><button data-t="rear">Drift</button><button data-t="br">Bremse</button><button data-t="gas">Gas</button></div>
+<script src="game-v19.js"></script>
+</body>
+</html>

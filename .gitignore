@@ -1,0 +1,19 @@
+# Abhängigkeiten (npm install)
+node_modules/
+
+# Blender-Sicherungskopien
+*.blend1
+*.blend2
+
+# Python
+__pycache__/
+*.pyc
+
+# Betriebssystem
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Geheimnisse nie hochladen
+.env
+.env.*
