@@ -1,3 +1,4 @@
+import { engine } from './engine.js';
 import * as THREE from 'three';
 import { SPECS } from './bike.js';
 // Werkstatt: Teile, Preise, Leistung, Klang und Lack. Muenzen gibt es nur fuer Wheelies.
@@ -25,27 +26,40 @@ const REIF = { A: { asphalt: 1.09, grass: .86, dirt: .88, gravel: .92 }, C: { as
 export const slotsOf = id => {
   const slots = profile(id) === 'gelse' ? MOPED : SLOTS;
   // Die Auspuffanlage steckt bei den Nachbauten bereits in der Modellvariante.
-  return FLEET[id] ? slots.filter(([k]) => k !== 'esd' && k !== 'hdr') : slots;
+  const list=FLEET[id]?slots.filter(([k])=>k!=='esd'&&k!=='hdr'):slots;
+  return [
+    ['pops','Pops & Bangs',{S:['Serie',0,'Normaler Motorsound'],A:['Pops & Bangs',200,'Knallen und kurze Flammen beim Gaswegnehmen']}],
+    ['hard','Drehzahlbegrenzer',{S:['Serie',0,'Normaler Begrenzer'],A:['Hardcut',300,'Harte Zündaussetzer und Knallen am Drehzahllimit']}],
+    ...list
+  ];
 };
 const MG = { hdrA: .40, hdrB: .34, esdA: .10, esdB: .08, luftA: .12, mapA: .12 }, MK = { S: 2.2, A: 5.2, B: 9.6 };
-const PS = { gelse: 2.2, gams: 15, hornisse: 36, krampus: 54, lawine: 60, foehn: 65 }, GAIN = { hdrA: .035, hdrB: .028, esdA: .045, esdB: .038, luftA: .02, mapA: .045, kitA: .11 };
-export const price = (id, slot, o) => Math.round(slotsOf(id).find(s => s[0] === slot)[2][o][1] * F[profile(id)] / 10) * 10;
-export const fitOf = (save, id, t) => Object.assign({ hdr: 'S', esd: 'S', luft: 'S', map: 'S', kit: 'S', ritz: 'S', reif: 'S' }, save.fit?.[id], t);
+const GAIN = { hdrA: .035, hdrB: .028, esdA: .045, esdB: .038, luftA: .02, mapA: .045, kitA: .11 };
+export const price = (id, slot, o) => Math.round(slotsOf(id).find(s => s[0] === slot)[2][o][1] * (slot==='pops'||slot==='hard'?1:F[profile(id)]) / 10) * 10;
+export const fitOf = (save, id, t) => Object.assign({ pops:'S',hard:'S',hdr: 'S', esd: 'S', luft: 'S', map: 'S', kit: 'S', ritz: 'S', reif: 'S' }, save.fit?.[id], t);
 export const owns = (save, id, slot, o) => o === 'S' || !!save.own?.[id]?.includes(slot + o);
 export const power = f => 1 + Object.keys(f).reduce((s, k) => s + (GAIN[k + f[k]] || 0), 0);
-export const psOf = (id, f) => profile(id) === 'gelse' ? Math.round(MK[f.kit] * (SPECS[id].boost || 1) * (1 + Object.keys(f).reduce((s, k) => s + (MG[k + f[k]] || 0), 0)) * 10) / 10 : Math.round((SPECS[id].psBase || PS[profile(id)] * (SPECS[id].boost || 1)) * power(f) * 10) / 10;
+function powertrain(id,f) {
+  const moped=profile(id)==='gelse';
+  const multiplier=moped ? (MK[f.kit]/MK.S)*(1+Object.keys(f).reduce((s,k)=>s+(MG[k+f[k]]||0),0)) : power(f);
+  return engine(id,f,multiplier,f.reif==='C');
+}
+export const psOf=(id,f)=>powertrain(id,f).ps;
 export function specOf(id, f) {
-  if (profile(id) === 'gelse') { // Leistung bestimmt den Topspeed, die Uebersetzung passt immer dazu
-    const S = SPECS[id], ps = psOf(id, f), p = ps * 5.1, c = S.c * (f.ritz === 'L' ? .88 : 1), q = f.ritz === 'K' ? .9 : 1, top = (p * .87 / c) ** (1 / 3) * 1.05 * q, cc = { S: 50, A: 70, B: 100 }[f.kit];
-    return { ...S, id, cc, name: S.base ? S.name : S.name + ' ' + cc, typ: `Zweitakt, ${cc} ccm`, a: Math.min(2.6 + (ps - 2.2) * .5, 8.8) * (f.ritz === 'K' ? 1.1 : f.ritz === 'L' ? .94 : 1), p, c, g: [top * .52, top], mu: REIF[f.reif], knob: f.reif === 'C', ps };
+  const S=SPECS[id], pb=S.pb&&[...S.pb];
+  if(pb && f.hdr==='B'){pb[1]-=.05;pb[2]-=.05;}
+  const extra={};
+  if(profile(id)==='gelse'){
+    const cc={S:50,A:70,B:100}[f.kit];
+    Object.assign(extra,{cc,name:S.base?S.name:S.name+' '+cc,typ:'Zweitakt · '+cc+' cm³'});
   }
-  const S = SPECS[id], m = power(f), g = (f.ritz === 'K' ? .91 : f.ritz === 'L' ? 1.08 : 1) * (1 + (m - 1) * .28), r = f.ritz === 'K' ? 1.07 : f.ritz === 'L' ? .94 : 1;
-  const b = S.pb && [...S.pb]; if (b) { if (f.hdr === 'B') { b[1] -= .05; b[2] -= .05; } if (f.hdr === 'A') b[3] += .05; if (f.map === 'A') b[4] += .03; } // KRACHER setzt frueher ein, DONNER schiebt staerker
-  return { ...S, id, pb: b, a: S.a * (1 + (m - 1) * .65) * r, p: S.p * m, g: S.g.map(v => v * g), c: S.c * (f.ritz === 'L' ? .86 : 1), mu: REIF[f.reif], knob: f.reif === 'C', flame: id === 'foehn' && f.esd !== 'S', ps: psOf(id, f) };
+  return {...S,id,pb,...extra,...powertrain(id,f),mu:REIF[f.reif],
+    pops:f.pops==='A',hard:f.hard==='A',flame:id==='foehn'&&f.esd!=='S'};
 }
 // Klang: Serie ist gedaempft, Zubehoer macht auf. bas/mid/pk/hi sind Filter hinter dem Motor
 export function toneOf(id, f) {
-  const e = f.esd, h = f.hdr; if (profile(id) === 'gelse') return { vol: (e === 'S' ? .62 : e === 'A' ? 1 : 1.08) * (h === 'S' ? .85 : 1.05) * { S: .8, A: 1, B: 1.15 }[f.kit], lp: e === 'S' ? 3400 : 20000, bas: e === 'B' ? 5 : 1, mid: h === 'B' ? [340, 4] : h === 'A' ? [620, 3] : [460, 0], pk: e === 'A' ? [2900, 3] : e === 'B' ? [1100, 2.5] : [2700, 0], hi: f.luft === 'A' ? 3 : 0, pop: (f.kit === 'S' ? 0 : h === 'S' ? .2 : .55) + (f.map === 'A' && h !== 'S' ? .3 : 0), deep: 1 }; return { vol: (e === 'S' ? (id === 'foehn' ? .46 : .60) : e === 'A' ? 1 : 1.10) * (h === 'S' ? 1 : 1.05), lp: e === 'S' ? 2900 : 20000, bas: e === 'B' ? 5 : e === 'S' ? 1.5 : 0, mid: h === 'A' ? [460, 3] : h === 'B' ? [270, 4] : [460, 0], pk: e === 'A' ? [2700, 3] : e === 'B' ? [950, 2.5] : [2700, 0], hi: f.luft === 'A' ? 3 : 0, pop: Math.min(1.35, (e === 'S' ? .10 : e === 'A' ? .72 : .85) + (h === 'S' ? 0 : .06) + (f.map === 'A' ? (e === 'S' ? .25 : .42) : 0)), deep: e === 'B' ? .87 : e === 'S' ? .95 : 1.03 };
+  const sport = ['voca','radical','puchti','yzfmf','rr125fmf','ruby','midnight','classic','factory'].includes(id);
+  const e = sport?'A':f.esd, h = sport?'A':f.hdr; if (profile(id) === 'gelse') return { vol: (e === 'S' ? .62 : e === 'A' ? 1 : 1.08) * (h === 'S' ? .85 : 1.05) * { S: .8, A: 1, B: 1.15 }[f.kit], lp: e === 'S' ? 3400 : 20000, bas: e === 'B' ? 5 : 1, mid: h === 'B' ? [340, 4] : h === 'A' ? [620, 3] : [460, 0], pk: e === 'A' ? [2900, 3] : e === 'B' ? [1100, 2.5] : [2700, 0], hi: f.luft === 'A' ? 3 : 0, pop: (f.kit === 'S' ? 0 : h === 'S' ? .2 : .55) + (f.map === 'A' && h !== 'S' ? .3 : 0), deep: 1 }; return { vol: (e === 'S' ? (id === 'foehn' ? .46 : .60) : e === 'A' ? 1 : 1.10) * (h === 'S' ? 1 : 1.05), lp: e === 'S' ? 2900 : 20000, bas: e === 'B' ? 5 : e === 'S' ? 1.5 : 0, mid: h === 'A' ? [460, 3] : h === 'B' ? [270, 4] : [460, 0], pk: e === 'A' ? [2700, 3] : e === 'B' ? [950, 2.5] : [2700, 0], hi: f.luft === 'A' ? 3 : 0, pop: Math.min(1.35, (e === 'S' ? .10 : e === 'A' ? .72 : .85) + (h === 'S' ? 0 : .06) + (f.map === 'A' ? (e === 'S' ? .25 : .42) : 0)), deep: e === 'B' ? .87 : e === 'S' ? .95 : 1.03 };
 }
 export const coinsFor = m => m < 8 ? 0 : Math.round(Math.min(m, 100) / 6 + Math.max(0, Math.min(m, 400) - 100) / 4 + Math.max(0, m - 400) / 6);
 

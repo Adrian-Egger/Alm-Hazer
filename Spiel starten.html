@@ -30,6 +30,21 @@ h1,h2,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
 #riderSwitch{width:auto;padding:0 16px;font:700 19px/1 'Barlow Condensed',Arial,sans-serif}
 @media(max-width:819px){.garage:not(.shop) .arr{display:flex;position:absolute;top:82px;right:14px;bottom:auto}.arr #prev,.arr #next{display:none}#riderSwitch{min-height:34px;font-size:15px;padding:0 9px}}
 </style>
+<style>
+#garage.locked #startActions,#exhaust[hidden]{display:none}
+#exhaust{padding:14px;background:#fff;border-radius:6px;box-shadow:inset 4px 0 var(--red)}
+#exhaust>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:19px}
+#exCost{color:var(--red);white-space:nowrap}#exNote{font-size:16px;line-height:1.2;margin:8px 0 12px}
+#exBuy{width:100%;min-height:48px;color:white;background:var(--red);font-size:23px;font-weight:700}
+#exBuy:disabled{background:#393c42;cursor:default}
+#garage #bars{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:4px;padding:0;margin:10px 0 0}
+#garage #bars li{display:flex;align-items:flex-start;flex-direction:column;gap:4px;padding:8px;background:#fff;border-radius:4px;line-height:1.05}
+#garage #bars span{font-size:15px;color:#494b51}
+#bars strong{font:italic 800 24px/1 'Barlow Condensed',Arial,sans-serif;white-space:nowrap}
+#bars small{font-size:15px}#garage .fleet{margin:8px 0}
+.shop.farben #garage #bars{display:none}
+@media(max-height:560px){#garage #bars li{padding:4px}#bars strong{font-size:20px}}
+</style>
 </head>
 <body>
 <canvas id="c" aria-label="Spielansicht"></canvas>
@@ -70,7 +85,7 @@ details summary{cursor:pointer;font-weight:700;font-size:20px;min-height:36px}#g
 @media(max-height:560px){.shop .foot{position:static}}
 </style>
 <main id="garage"><div class="in">
- <div class="hd"><h1>Vollgas Supermoto</h1><p class="mz"><i></i><b id="c2">0</b> Münzen</p></div>
+ <div class="hd"><h1>Vollgas Supermoto</h1><p class="mz"><i></i><b id="c2">0</b> Credits</p></div>
  <div class="sp"></div>
  <div><h2 id="bn"></h2><p id="bt"></p><p id="bx"></p>
   <div class="fleet noshop">
@@ -78,7 +93,12 @@ details summary{cursor:pointer;font-weight:700;font-size:20px;min-height:36px}#g
    <select id="family" aria-label="Motorrad"></select>
    <select id="variant" aria-label="Variante"></select>
   </div><ul id="bars"></ul></div>
- <div class="noshop"><button id="go">Losfahren</button><button id="shopB">Werkstatt <span>Teile und Farben</span></button><div class="sub"><button id="go2">Trickplatz</button><button id="go3">Auf die Alm</button></div><div class="sub"><button id="go4">Kartbahn</button><button id="go5">Cross</button></div><div class="sub"><button id="go6">Flugplatz</button><button id="go7">Steinbruch</button></div></div>
+ <section id="exhaust" hidden aria-live="polite">
+    <div><strong id="exName"></strong><strong id="exCost"></strong></div>
+    <p id="exNote"></p>
+    <button id="exBuy">Auspuff kaufen</button>
+  </section>
+  <div class="noshop" id="startActions"><button id="go">Losfahren</button><button id="shopB">Werkstatt <span>Teile und Farben</span></button><div class="sub"><button id="go2">Trickplatz</button><button id="go3">Auf die Alm</button></div><div class="sub"><button id="go4">Kartbahn</button><button id="go5">Cross</button></div><div class="sub"><button id="go6">Flugplatz</button><button id="go7">Steinbruch</button></div></div>
  <section id="shop"><div class="tabs"><button id="tabT">Teile</button><button id="tabF">Farben</button></div><div id="shopIn"></div><div class="foot"><p id="note" role="status"></p><button id="buy"></button><div class="sub"><button id="hear">Motor anhören</button><button id="back">Fertig</button></div></div></section>
  <dl id="rec" class="noshop"></dl>
  <details class="noshop"><summary>Ziele, <span id="gs"></span></summary><ul id="goals"></ul></details>
@@ -112,7 +132,7 @@ body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:
 @media(pointer:coarse) and (orientation:portrait){#sp{bottom:auto;top:116px;left:auto;right:14px;transform:none}#toast{top:230px}#combo{bottom:220px;width:92vw}#tl{gap:6px}#tl button{width:62px;height:62px}#tr button{width:60px;height:60px;font-size:16px}}
 @media(max-width:760px) and (pointer:fine){#map{width:120px;height:120px}#combo{bottom:150px;width:92vw}#combo div{font-size:40px}}
 </style>
-<div class="hud" id="top"><p>Punkte <b id="pts">0</b></p><p>Münzen <b id="coins">0</b><span id="cplus"></span></p><p>Glocken <b id="bells">0</b></p></div>
+<div class="hud" id="top"><p>Punkte <b id="pts">0</b></p><p>Credits <b id="coins">0</b><span id="cplus"></span></p><p>Glocken <b id="bells">0</b></p></div>
 <div class="hud" id="tools"><button id="hb">Steuerung</button><button id="cam">Kamera</button><button id="snd">Ton aus</button><button id="rst">Aufstellen</button><button id="menu">Garage</button></div>
 <canvas class="hud" id="map" width="344" height="344" aria-label="Karte"></canvas>
 <div class="hud" id="sp"><div><span id="kmh">0</span><span>km/h</span><span id="gear">1</span></div><div class="rp"><i id="rpm" style="width:100%"></i><b id="pbz"></b></div></div>

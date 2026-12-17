@@ -1,11 +1,11 @@
 // Eigene Fahrzeuge, Modellmaße in Metern. Leistungswerte sind Spielabstimmungen.
 export const FLEET = {
-  rr555: ['Beta RR 555', 'Carbon 2T', 'Beta-RR-555-Carbon', 'krampus', 'Carbonbirne, kurzer Dämpfer und geteilte Felgen. Kräftiger Zweitakter.'],
+  rr555: ['Beta RR 125 2T', '555 · Carbon', 'Beta-RR-555-Carbon', 'hornisse', 'Carbonbirne, kurzer Dämpfer und geteilte Felgen. Kräftiger Zweitakter.'],
   rr50: ['Beta RR 50', 'Track · Original', 'Beta-RR-50-Track-Original', 'hornisse', 'Leichte 50er mit hochgezogenem Serienauspuff und rotem Endtopf.'],
   radical: ['Beta RR 50', 'Radical Upper Chrome', 'Beta-RR-50-Track-Radical-Upper-Chrome', 'hornisse', 'Verchromter Upper und Carbon-Endtopf. Dreht oben raus länger.'],
   voca: ['Beta RR 50', 'VOCA Lower Titan', 'Beta-RR-50-Track-Voca-Lower', 'hornisse', 'Tiefer Titankrümmer mit blauen Schweißnähten und rotem VOCA-Endtopf.'],
-  rr125: ['Beta RR 125', 'Weiß · Serie', 'Beta-RR-125-Weiss-Serie', 'gams', 'Viertakter in Weiß und Rot mit Gussfelgen und Serienanlage.'],
-  rr125fmf: ['Beta RR 125', 'Weiß · Titan + FMF', 'Beta-RR-125-Weiss-Titan-FMF', 'gams', 'Polierter Titankrümmer und blauer FMF-Endtopf.'],
+  rr125: ['Beta RR 125 4T', 'Weiß · Serie', 'Beta-RR-125-Weiss-Serie', 'gams', 'Viertakter in Weiß und Rot mit Gussfelgen und Serienanlage.'],
+  rr125fmf: ['Beta RR 125 4T', 'Weiß · Titan + FMF', 'Beta-RR-125-Weiss-Titan-FMF', 'gams', 'Polierter Titankrümmer und blauer FMF-Endtopf.'],
   puch: ['Puch Turbo', 'Serie', 'Puch-Turbo-Serie', 'gelse', 'Elfenbein, Chrom und der originale schwarze Auspuff. Schaltet automatisch.'],
   puchti: ['Puch Turbo', 'Titan Sport', 'Puch-Turbo-Zweitakt', 'gelse', 'Zweitakter mit geschweißter Titanbirne und mehr Durchzug.'],
   yz429: ['Yamaha YZ450F', '429 · Serie', 'YZ450F-429-Serie', 'lawine', 'Blaue 429 mit goldener Gabel und Serienauspuff.'],
@@ -19,7 +19,7 @@ export const profile = id => FLEET[id]?.[3] || id;
 export const soundKey = id => profile(id) === 'gelse' ? 'gelse50' : profile(id);
 export function installFleet(specs) {
   for (const [id,[name,variant,file,base,txt]] of Object.entries(FLEET)) {
-    const puch = base === 'gelse', beta = file.startsWith('Beta'), small = base === 'hornisse';
+    const puch = base === 'gelse', beta = file.startsWith('Beta'), small = base === 'hornisse' && id !== 'rr555';
     const wheelbase = puch ? 1.136 : beta ? 1.425 : 1.489;
     const S = specs[id] = { ...specs[base], base, name, variant, txt, s:wheelbase/1.485,
       r: puch ? .258 : beta ? .307 : .312,
@@ -28,14 +28,10 @@ export function installFleet(specs) {
       ft: puch ? [.177,.26,.064] : [.166,.424,.141],
       sit: puch ? [-.166,.084,.13] : beta ? [-.042,.022,-.025] : base === 'lawine' ? [-.028,.01,-.025] : [.008,.015,-.02],
       tail: puch ? [[-.43,.23],[-.377,.49]] : beta && id !== 'rr555' ? [[-.395,.41],[-.298,.65]] : [[-.30,.65]],
-      boost: ({puchti:1.55,rr125fmf:1.055,yzfmf:1.04})[id] || 1
     };
-    if (small) {
-      const rate = {rr50:1,radical:1.38,voca:1.5}[id];
-      Object.assign(S,{a:3.85*rate**.65,p:30*rate,c:.0027,g:[6.5,10,14,17,20,23].map(v=>v*rate**.34),
-        pop:9.4/rate**.36,psBase:6.5*rate,typ:'Zweitakt · 50 cm³',red:'11.500'});
-    }
-    if (S.boost!==1 && !puch) { S.a*=S.boost**.65; S.p*=S.boost; S.g=S.g.map(v=>v*S.boost**.28); }
+    if (small) Object.assign(S,{pop:9.4,typ:'Zweitakt · 50 cm³',slip:.42});
+    if (id==='rr50') {delete S.pb;S.slip=.36;}
+    if (id==='rr555') S.typ='Zweitakt · 125 cm³';
   }
 }
 export function palette(id) {

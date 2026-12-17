@@ -13,6 +13,17 @@ Fahren
 W gibt Gas, A und D lenken. S bremst vorne, die Leertaste hinten.
 Mit Escape kommst du zurück zur Garage.
 
-Bei den 14 neuen Modellen ist die Auspuffanlage Teil der gewählten Variante.
-Weitere Teile und Farben gibt es in der Werkstatt. Die Fahrwerte sind fürs Spiel abgestimmt.
-Münzen und Teile speichert der Browser lokal. Beim Öffnen über einen anderen Dateipfad kann ein neuer Spielstand entstehen.
+Credits
+Du startest mit 500 Credits. Alle 250 gefahrenen Meter bekommst du 10 Credits.
+Auch Wheelies, Combos und Ziele bringen Credits. Sportauspuffe kaufst du in der Garage.
+Die DBR-Titananlage schaltet alle vier KTM-Dekore gemeinsam frei.
+
+Werkstatt
+Pops & Bangs kostet 200 Credits, Hardcut 300 Credits pro Variante.
+Mit „Motor anhören“ kannst du beides vor dem Kauf testen.
+Für Pops & Bangs gehst du bei hoher Drehzahl vom Gas. Hardcut greift am Drehzahllimit.
+Mit G schaltest du auf manuell um. Enter schaltet hoch, die rechte Umschalttaste runter.
+
+Die Beta mit der Startnummer 555 findest du als Beta RR 125 2T.
+Die Fahrwerte sind fürs Spiel abgestimmt. Details stehen in quellcode/FAHRWERTE.md.
+Credits und Teile speichert der Browser lokal. Beim Öffnen über einen anderen Dateipfad kann ein neuer Spielstand entstehen.

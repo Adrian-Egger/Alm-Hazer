@@ -1,6 +1,6 @@
 # Vollgas Supermoto
 
-Ein 3D-Motorradspiel im Browser (three.js). Man fährt Supermoto durch Täler, Steinbrüche und über einen Flugplatz, macht Wheelies, sammelt Münzen und baut in der Werkstatt neue Teile ein.
+Ein 3D-Motorradspiel im Browser (three.js). Man fährt Supermoto durch Täler, Steinbrüche und über einen Flugplatz, macht Wheelies, sammelt Credits und baut in der Werkstatt neue Teile ein.
 
 Die Garage enthält **20 fahrbare Varianten**. Wähle zuerst das Motorrad und dann die Ausführung. Mit „Fahrer anzeigen“ kannst du die Sitzposition prüfen. Beim Losfahren sitzt der Fahrer automatisch auf dem Bike.
 
@@ -13,13 +13,21 @@ Keine Installation nötig. Alle Dateien müssen im selben Ordner bleiben.
 
 ## Motorräder
 
-- Beta RR 555 Carbon (2T)
+- Beta RR 125 2T mit Startnummer 555 und Carbonbirne
 - Beta RR 50 Track mit Original, Radical Upper Chrome oder VOCA Lower Titan
-- Beta RR 125 mit Serie oder Titan und FMF
+- Beta RR 125 4T mit Serie oder Titan und FMF
 - Puch Turbo mit Serie oder Titan Sport
 - Yamaha YZ450F 429 mit Serie oder Titan und FMF
 - KTM 500 EXC in Ruby, Midnight, Factory und Classic
 - Sechs weitere Bikes unter „Originale“
+
+## Credits und Werkstatt
+
+Ein neuer Spielstand bekommt 500 Credits. Für je 250 gefahrene Meter gibt es 10 Credits. Auch Tricks, Combos und Ziele bringen Credits. In der Garage kannst du eine Sportanlage vor dem Kauf ansehen. Einmal gekaufte Anlagen bleiben im lokalen Spielstand freigeschaltet.
+
+Unter **Werkstatt → Teile** kannst du Pops & Bangs und Hardcut einzeln oder zusammen testen und kaufen. Mit „Motor anhören“ lässt sich der Unterschied vorab prüfen. Am Drehzahllimit setzt der Hardcut den Antrieb kurz aus. Pops & Bangs löst beim Gaswegnehmen aus hoher Drehzahl kurze Knallfolgen aus.
+
+Die Garage zeigt Leistung, Drehmoment und errechnete Höchstgeschwindigkeit. [Fahrwerte und Quellen](quellcode/FAHRWERTE.md) erklären, welche Messungen und Schätzungen im Spiel stecken.
 
 ## Was liegt wo?
 

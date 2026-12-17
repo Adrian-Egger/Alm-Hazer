@@ -1,17 +1,20 @@
+import { installFleet } from './fleet.js';
+import { engine, ignition, thrust } from './engine.js';
 import * as THREE from 'three';
 import { clamp, lerp, sstep, HALF } from './world.js';
 
 const G = 9.81, LU = .2545, LF = .262, LT = .43, LS = .437, V3 = THREE.Vector3;
-// a: max. Beschleunigung, p: Leistung je kg, c: Luftwiderstand, g: Gangendgeschwindigkeiten (m/s)
+// Die Motor- und Getriebedaten kommen für alle Modelle aus engine.js.
 export const SPECS = {
-  gelse:   { name: 'Gelse', typ: 'Moped', txt: 'Zwei Gänge, schaltet von selber. Serie geht grad 50, voll ausgebaut hängt sie die 125er ab.', a: 2.6, p: 11.2, c: .0034, g: [7.4, 15], pop: 12.5, idle: .20, two: true, s: .795, auto: true, r: .268, sit: [-.185, .24, .16], ft: [.135, .345, -.08], grip: [.300, 1.020, -.155], tail: [[-.325, .134], [-.322, .19], [-.20, .50]], red: '7.300', tune: [.4, .4, .9] },
-  gams:    { name: 'Gams 125', typ: 'Viertakt', txt: 'Leicht und gutmütig. Fürn Wheelie musst ordentlich am Lenker reißen.', a: 6.2, p: 62, c: .0021, g: [9, 14, 19, 24, 28, 32], pop: 8.2, idle: .16, two: false, s: .97, red: '10.500', tune: [.38, .42, .95] },
-  krampus: { name: 'Krampus 300', typ: 'Zweitakt', txt: 'Unten rum brav, dann reißt das Powerband an und hört nimmer auf. Nix für Nervöse.', a: 10.4, p: 170, c: .0024, g: [12, 18, 25, 31, 37, 43], pop: 6.6, idle: .14, two: true, pb: [.32, .46, .62, 1.22, .93], s: 1, red: '9.500', tune: [.86, .82, .78] },
-  hornisse: { name: 'Hornisse 125', typ: 'Zweitakt', txt: 'Unten schlaft sie. Ab 7.500 Touren kommt das Powerband, dann musst di festhalten.', a: 9.6, p: 128, c: .0022, g: [11, 15.8, 21, 26.4, 31.6, 36.5], pop: 7.4, idle: .13, two: true, pb: [.30, .60, .73, 1.20, .95], s: .97, slip: .535, red: '12.400', tune: [.9, .8, .9] },
-  lawine:  { name: 'Lawine 450', typ: 'Viertakt', txt: 'Druck aus jeder Drehzahl. Geht im Zweiten no von allein aufs Hinterrad.', a: 11, p: 198, c: .00235, g: [13, 20, 28, 35, 41, 47], pop: 5.6, idle: .17, two: false, s: 1, red: '11.000', tune: [1, 1, .6] },
-  foehn:   { name: 'Föhn 500', pro: true, typ: 'Viertakt', txt: 'Brutaler Druck von ganz unten. Die Nachbarn kennen di beim Vornamen.', a: 12.5, p: 238, c: .0021, g: [14, 21.5, 30, 38, 44.5, 50.5], pop: 5.4, idle: .155, two: false, s: 1, qs: .085 },
+  gelse:   { name: 'Gelse', typ: 'Moped', txt: 'Zwei Gänge, schaltet von selber. Serie fährt sie 45 km/h. Mit dem Sportzylinder zieht sie kräftiger an.', pop: 12.5, two: true, s: .795, auto: true, r: .268, sit: [-.185, .24, .16], ft: [.135, .345, -.08], grip: [.300, 1.020, -.155], tail: [[-.325, .134], [-.322, .19], [-.20, .50]], tune: [.4, .4, .9] },
+  gams:    { name: 'Gams 125', typ: 'Viertakt', txt: 'Leicht und gutmütig. Fürn Wheelie musst ordentlich am Lenker reißen.', pop: 8.2, two: false, s: .97, tune: [.38, .42, .95] },
+  krampus: { name: 'Krampus 300', typ: 'Zweitakt', txt: 'Unten rum brav, dann reißt das Powerband an und hört nimmer auf. Nix für Nervöse.', pop: 6.6, two: true, pb: [.32, .46, .62, 1.22, .93], s: 1, tune: [.86, .82, .78] },
+  hornisse: { name: 'Hornisse 125', typ: 'Zweitakt', txt: 'Unten schlaft sie. Ab 7.500 Touren kommt das Powerband, dann musst di festhalten.', pop: 7.4, two: true, pb: [.30, .60, .73, 1.20, .95], s: .97, slip: .535, tune: [.9, .8, .9] },
+  lawine:  { name: 'Lawine 450', typ: 'Viertakt', txt: 'Druck aus jeder Drehzahl. Geht im Zweiten no von allein aufs Hinterrad.', pop: 5.6, two: false, s: 1, tune: [1, 1, .6] },
+  foehn:   { name: 'Föhn 500', pro: true, typ: 'Viertakt', txt: 'Brutaler Druck von ganz unten. Die Nachbarn kennen di beim Vornamen.', pop: 5.4, two: false, s: 1, qs: .085 },
 };
 installFleet(SPECS);
+for(const [id,spec] of Object.entries(SPECS))Object.assign(spec,engine(id,{kit:'S'},1));
 const PHI0 = .80, RC = 1.0, K2 = 1.32, BAL = Math.PI / 2 - PHI0;
 // Fahrwerk, alles je kg Masse: Radstand -XR..XF um den Schwerpunkt, Hoehe HC, statisch SAG eingefedert, Federweg CM
 const XR = .70, HC = .64, RW = .305, SAG = .10, CM = .27, HY = HC - RW, EXT = HY + SAG, KI = .30, KR = 52, KF = 46;
@@ -20,7 +23,7 @@ const MU = { asphalt: 1, gravel: .66, dirt: .74, grass: .56 };
 export class Bike {
   constructor(world) { this.w = world; this.ev = []; this.spec = SPECS.gams; this.reset(-12, 154, -1.35); }
   reset(x, z, yaw) {
-    Object.assign(this, { x, z, yaw, vx: 0, vz: 0, P: 0, om: 0, stop: 0, som: 0, lean: 0, st: 0, thr: 0, gear: 0, rpm: .16, air: false, airT: 0, vy: 0, crash: 0, beta: 0, spin: 0, spinF: 0, flip: 0, rot: 0, yawV: 0, surf: 'asphalt', shift: 0, pose: 0, poseK: '', slideV: 0, lrV: 0, bail: null, cr: SAG, cf: SAG, Fr: 5, Ff: 5, off: 0, fT: 0, acc: 0, wh: false, scr: 0, press: 0, hitOm: 0 });
+    Object.assign(this, { x, z, yaw, vx: 0, vz: 0, P: 0, om: 0, stop: 0, som: 0, lean: 0, st: 0, thr: 0, gear: 0, rpm: .16, air: false, airT: 0, vy: 0, crash: 0, beta: 0, spin: 0, spinF: 0, cutTimer:0, cutCount:0, cut:false, limiterHold:0, flip: 0, rot: 0, yawV: 0, surf: 'asphalt', shift: 0, pose: 0, poseK: '', slideV: 0, lrV: 0, bail: null, cr: SAG, cf: SAG, Fr: 5, Ff: 5, off: 0, fT: 0, acc: 0, wh: false, scr: 0, press: 0, hitOm: 0 });
     this.L = 1.485 * this.spec.s; this.XF = this.L - XR; this.y = this.gh(x, z); const f = this.fwd(); this.Pg = this.Ps = this.P = Math.atan2(this.gh(x + f.x * this.L, z + f.z * this.L) - this.y, this.L);
     const c = Math.cos(this.P), s = Math.sin(this.P); this.cx = x + f.x * (XR * c - HY * s); this.cz = z + f.z * (XR * c - HY * s); this.Y = this.y + RW + XR * s + HY * c; this.place();
   }
@@ -43,19 +46,29 @@ export class Bike {
     // Getriebe, automatisch
     const gs = S.g; if (this.shift > 0) this.shift -= dt; else if (this.man) { // selber schalten
       const w = Math.sign(this.want || 0); this.want = (this.want || 0) - w; if (w > 0 && this.gear < gs.length - 1) { this.gear++; this.shift = S.qs || .12; this.emit('shift'); } else if (w < 0 && this.gear) { this.gear--; this.shift = .07; const o = vf / gs[this.gear] - 1; if (o > .04 && !this.air) { this.emit('ueberdreht', o); this.kick = (Math.abs(this.st) > .15 ? Math.sign(this.st) : Math.abs(this.lean) > .08 ? Math.sign(this.lean) : Math.random() < .5 ? 1 : -1) * Math.min(1, .45 + o * 1.1); } this.emit('down'); }
-    } else { if (vf > gs[this.gear] * .97 && this.gear < gs.length - 1 && !this.air) { this.gear++; this.shift = S.qs || .16; this.emit('shift'); } else if (this.gear && vf < gs[this.gear - 1] * (S.pb && this.thr > .8 ? S.pb[2] + .03 : .62)) { this.gear--; this.shift = S.qs || .1; this.emit('down'); } }
+    } else {
+      // Bei Vollgas einen kurzen Zündaussetzer abwarten, dann schalten.
+      const hardShift=S.hard && this.thr>.88 && !this.air && this.gear<gs.length-1;
+      if(!hardShift)this.limiterHold=0;
+      else if(vf>=gs[this.gear]*.984 || this.limiterHold>0)this.limiterHold+=dt;
+      if ((hardShift ? this.limiterHold>=.075 : vf>gs[this.gear]*.97) && this.gear<gs.length-1 && !this.air) { this.limiterHold=0; this.gear++; this.shift = S.qs || .16; this.emit('shift'); } else if (this.gear && vf < gs[this.gear - 1] * (S.pb && this.thr > .8 ? S.pb[2] + .03 : .62)) { this.gear--; this.shift = S.qs || .1; this.emit('down'); } }
     let tr = Math.max(S.idle, vf / gs[this.gear]); if (tr < (S.slip && !this.gear ? .72 : .5)) tr = Math.max(tr, S.idle + this.thr * (S.slip && !this.gear ? S.slip : S.pb ? .39 : .42)); if (this.air) tr = Math.max(tr, .25 + this.thr * .75);
     else { const sl = clamp((this.slideV - 1.5) / 5, 0, 1) * this.thr; tr += Math.max(0, .93 - tr) * sl; if (Math.abs(this.lean) > .1 || sl > 0) tr = Math.min(tr, this.man ? Math.max(.965, vf / gs[this.gear]) : .965); } // Schraeglage: nur ein echter Drift hebt die Drehzahl, nie bis in den Begrenzer
     if (this.hitT > 0 && tr < .9) tr = Math.min(.93, tr + .10 * this.hitT / .5 * (this.hs || 0)); // Hinterrad schlupft kurz, Drehzahl schnalzt hoch
     const free = !this.air && I.brake > .5 && vf < 1.5 && this.thr > .1 && !this.wh; if (free) tr = Math.max(tr, S.idle + this.thr * (1.04 - S.idle)); // Bremse und Gas im Stand: Kupplung gezogen, dreht frei
     this.rpm += (Math.min(tr, this.man && !this.air ? 1.42 : 1.03) - this.rpm) * Math.min(1, dt * (this.air ? 6 : 14));
-    const n = this.rpm, curve = S.auto ? .80 + .22 * sstep(.45, .7, n) : S.pb ? lerp(S.pb[0], S.pb[3], sstep(S.pb[1], S.pb[2], n)) * (1 - 1.6 * Math.max(0, n - S.pb[4])) : .78 + .24 * Math.sin(clamp(n, 0, 1) * 2.6);
+    const n = this.rpm;
+    ignition(this,dt,S.hard, !this.air && (this.limiterHold>0 || vf/gs[this.gear]>=.984));
     if (S.pb && this.shift > 0 && this.inBand) { this.inBand = false; this.re = 1; } this.hitT = Math.max(0, (this.hitT || 0) - dt); const hk = this.hitT / .5 * (this.hs || 0);
     this.band = S.pb ? sstep(S.pb[1], S.pb[2], n) * (n < 1.01 ? 1 : .6) * this.thr : 0; if (this.band > .75 && !this.inBand && !free && this.shift <= 0) { const k = this.re ? .45 : 1; this.re = 0; this.hitT = .5; this.hs = k; this.emit('band', k); if (!this.wh && !this.air && Math.abs(this.lean) < .35 && this.gear < 3) this.om += .75 * k; } // der Schlag: Vorderrad wird leicht
     if (this.band < .3 && this.shift <= 0) this.re = 0; this.inBand = this.band > (this.inBand ? .4 : .75);
-    let acc = this.shift > 0 || free ? 0 : this.thr * Math.min(S.a, S.p / Math.max(vf, 1)) * curve * (1 + .30 * hk) * (n > 1.01 ? .2 : 1);
+    const shaftRPM = S.limit * Math.min(1,Math.max(S.idle,vf/gs[this.gear]));
+    const engagedRPM = this.gear===0 ? Math.max(shaftRPM,Math.min(n,.79)*S.limit) : shaftRPM;
+    const driveForce = thrust(S,this.gear,engagedRPM);
+    let acc = this.shift > 0 || free || this.cut || vf >= gs[this.gear] ? 0 :
+      this.thr * Math.min(11.5,driveForce);
 
-    if (this.man) { const q = vf / gs[this.gear]; if (this.gear) acc *= lerp(.36, 1, sstep(.12, .52, q)) * (q > .5 ? 1 : Math.min(1, 2.4 * gs[0] / gs[this.gear])); if (q > 1) { acc = 0; vf -= Math.min(2.5 + 6.5 * clamp((q - 1) / .5, 0, 1), (q - 1) * 60) * (this.air ? 0 : mu) * dt; } else if (this.thr < .05 && vf > 2) vf -= q * q * 1.6 * dt; } // falscher Gang: zu hoch zieht er schlecht, zu niedrig steht er im Begrenzer
+    if (this.man) { this.limiterHold=0; const q = vf / gs[this.gear]; if (this.gear) acc *= lerp(.36, 1, sstep(.12, .52, q)) * (q > .5 ? 1 : Math.min(1, 2.4 * gs[0] / gs[this.gear])); if (q > 1) { acc = 0; vf -= Math.min(2.5 + 6.5 * clamp((q - 1) / .5, 0, 1), (q - 1) * 60) * (this.air ? 0 : mu) * dt; } else if (this.thr < .05 && vf > 2) vf -= q * q * 1.6 * dt; } // falscher Gang: zu hoch zieht er schlecht, zu niedrig steht er im Begrenzer
     // zu kleiner Gang: der Motor bremst das Hinterrad zum Stempeln, es verliert Haftung und kommt quer
     const ov = this.ov = this.man && !this.air && v > 5 ? clamp((vf / gs[this.gear] - 1.02) / .42, 0, 1) : 0; this.ot = ov ? (this.ot || 0) + dt : 0;
     if (this.kick && ov && !this.wh) vs -= this.kick * Math.min(.7, v * .03); this.kick = 0; // nur ein kleiner Zucker, das Bike bleibt gerade
@@ -68,7 +81,7 @@ export class Bike {
       const cs = (w.ground(this.x + r.x * .5, this.z + r.z * .5).h - w.ground(this.x - r.x * .5, this.z - r.z * .5).h); if (G0.type !== 'asphalt' && Math.abs(cs) < 1.2) vs -= G * cs * .55 * dt;      // Hangabtrieb
       const before = Math.hypot(vf, vs); vs += clamp(-vs * 9, -grip, grip) * dt; if (drifting) vf += (before - Math.hypot(vf, vs)) * .62 * Math.sign(vf);
       if (this.scr > .05) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 1) * (2.3 + (G0.type === 'asphalt' ? 0 : 2.5)) * dt;
-      let roll = this.thr < .05 && vf > 1 ? .9 + this.rpm * .5 : 0; { const k = S.knob ? .5 : 1; if (G0.type === 'grass') roll += (1.1 + Math.abs(vf) * .085) * k; else if (G0.type === 'gravel') roll += .6 * k; else if (G0.type === 'dirt') roll += (.5 + Math.abs(vf) * .02) * k; else if (S.knob) roll += .25; }
+      let roll = S.rolling + (this.thr < .05 && vf > 1 ? (S.two ? .55 : 1.04) * (.6+this.rpm) : 0); { const k = S.knob ? .5 : 1; if (G0.type === 'grass') roll += (1.1 + Math.abs(vf) * .085) * k; else if (G0.type === 'gravel') roll += .6 * k; else if (G0.type === 'dirt') roll += (.5 + Math.abs(vf) * .02) * k; else if (S.knob) roll += .25; }
       vf -= (Math.sign(vf) * Math.min(Math.abs(vf), 1) * roll + S.c * vf * Math.abs(vf)) * dt;
       const A = (wheelie ? 5.5 : stoppie ? 3 : 10.8) * lerp(1, mu, .8) * Math.min(1, load + .15), wmax = Math.min(Math.abs(vf) * .36, A / Math.max(v, 1)); want = -this.st * wmax * Math.sign(vf || 1);
       if (rb && v > 4 && !wheelie) want -= this.st * 1.5; else if (ov > .05 && !wheelie) want += Math.sin(this.ot * 21) * .16 * ov * Math.exp(-this.ot * 1.6); if (drifting) { want += clamp(-vs / v, -1, 1) * 1.35; want -= this.st * .72 * this.thr; }
@@ -268,4 +281,3 @@ export class BikeView {
     for (const i of [0, 1]) { const s = i ? -1 : 1; limb(p['ua' + i], p['fa' + i], new V3(s * .188, .467, -.025), new V3(s * (.50 + .1 * Math.sin(t + i)), .55 + Math.sin(t * 1.1 + i * 2) * .35 * fl, -.22 * fl), LU, LF, new V3(s, -.5, .4)); L.setHand(i, Q2.identity(), 1, s); limb(p['th' + i], p['sh' + i], new V3(s * .11, 0, 0), new V3(s * .26, -.78 + .2 * fl, (Math.sin(t + i * 3) * .4 - .1) * fl), LT, LS, new V3(s * .2, 0, -1)); L.setFoot(i, s, 1); }
   }
 }
-import { installFleet } from './fleet.js';

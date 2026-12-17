@@ -55,7 +55,13 @@ export class Flames {
     this.f = [0, 1, 2, 3].map(() => { const j = mat(JET), k = mat(BALL), o = new THREE.Group(), s = new THREE.Mesh(b, k); for (const r of [0, Math.PI / 3, -Math.PI / 3]) { const m = new THREE.Mesh(g, j); m.rotation.x = r; m.frustumCulled = false; m.renderOrder = 5; o.add(m); } s.frustumCulled = false; s.renderOrder = 6; o.visible = s.visible = false; scene.add(o, s); return { o, s, j, k, l: 0, L: 1, z: 1 }; });
   }
   fire(k, v) { const f = this.f[this.i = (this.i + 1) % 4]; f.L = f.l = [.055, .085, .13][k] * (.85 + Math.random() * .4); f.z = [.26, .48, .85][k] * (.7 + v * .4) * (.85 + Math.random() * .3); f.j.uniforms.seed.value = f.k.uniforms.seed.value = Math.random() * 90; f.fresh = true; }
-  tip(b) { b.updateWorldMatrix(true, false); this.P.set(.182, .822, .735).applyMatrix4(b.matrixWorld); this.D.set(0, .33, .944).transformDirection(b.matrixWorld); return this; }
+  tip(b) {
+    b.updateWorldMatrix(true,false);
+    const [x,y,z,slope]=b.userData.exhaustTip || [.182,.822,.735,.37];
+    this.P.set(x,y,z).applyMatrix4(b.matrixWorld);
+    this.D.set(0,slope,1).transformDirection(b.matrixWorld);
+    return this;
+  }
   step(dt, b, cam) {
     if (!this.f.some(f => f.l > 0)) { for (const f of this.f) f.o.visible = f.s.visible = false; return; } this.tip(b);
     for (const f of this.f) { // ein neuer Knaller ist mindestens ein Bild lang zu sehen
@@ -63,5 +69,53 @@ export class Flames {
       f.o.position.copy(this.P); f.o.quaternion.setFromUnitVectors(this.X, this.D); f.o.scale.set(len, f.z * .46, f.z * .46); f.s.position.copy(this.P).addScaledVector(this.D, len * .34); f.s.quaternion.copy(cam.quaternion); f.s.scale.setScalar(f.z * (.62 + .25 * x));
       for (const m of [f.j, f.k]) { m.uniforms.t.value = x * f.L; m.uniforms.a.value = al; }
     }
+  }
+}
+// Mündung relativ zum Bike, X rechts, Y oben, Z hinten, Steigung des Endrohrs.
+export function outlet(id) {
+  switch(id){
+    case 'puch': return [.144,.152,.805,.053];
+    case 'puchti': return [.144,.201,.854,.235];
+    case 'voca': return [.194,.492,.832,.38];
+    case 'rr555': return [.119,.782,.751,.525];
+    case 'radical': case 'rr50': return [.119,.798,.775,.64];
+    case 'rr125': case 'rr125fmf': return [.080,.872,.922,.51];
+    case 'gelse': return [.15,.341,.925,.20];
+    case 'krampus': case 'hornisse': return [.15,.825,.696,.22];
+    case 'gams': case 'lawine': return [.172,.796,.678,.325];
+    case 'foehn': return [.182,.822,.735,.37];
+    default: return [.075,.917,.984,.505];
+  }
+}
+
+export class ExhaustFX {
+  reset(b) {
+    this.bike=b.spec.id; this.pulses=b.cutCount; this.loaded=false;
+    this.queue=[]; this.peak=0;
+  }
+  step(dt,b,active) {
+    if(!active || this.bike!==b.spec.id || this.pulses>b.cutCount) this.reset(b);
+    if(!active)return [];
+    const shots=[];
+    if(b.spec.hard && b.cutCount!==this.pulses){
+      this.pulses=b.cutCount;
+      shots.push({k:b.cutCount%3===0?2:1,v:.76});
+    }
+    if(!b.spec.pops){this.queue=[];this.loaded=false;return shots;}
+    if(b.thr>.56 && b.rpm>.47 && !b.shift){
+      this.loaded=true;this.peak=b.rpm;this.queue=[];
+    }
+    if(this.loaded && b.thr<.18) {
+      this.loaded=false;
+      this.queue= this.peak>.74 ? [.025,.115,.26,.44] : [.036,.16];
+    }
+    if(b.thr>.32 || b.rpm<.22)this.queue=[];
+    for(let i=0;i<this.queue.length;i++)this.queue[i]-=dt;
+    while(this.queue.length && this.queue[0]<=0){
+      const size=this.queue.length;
+      this.queue.shift();
+      shots.push({k:size>=4?2:size>=2?1:0,v:.38+.11*size});
+    }
+    return shots;
   }
 }
