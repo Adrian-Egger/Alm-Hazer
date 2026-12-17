@@ -1,1 +1,1 @@
-export default {"foehn":1784872,"gams":4560899,"gelse":1310552,"hornisse":1315995,"krampus":4437234,"lawine":1390213,"props":321692,"rider":2116832,"trees":62348};
+export default {"foehn":6436944,"gams":4560899,"gelse":3409752,"hornisse":4573179,"krampus":4437234,"lawine":4562265,"props":321692,"rider":2116832,"trees":62348,"rr555":1557817,"rr50":1400840,"radical":1472568,"voca":1572982,"rr125":1444098,"rr125fmf":1659950,"puch":1351935,"puchti":1464106,"yz429":1525819,"yzfmf":1876671,"ruby":1938304,"midnight":1917449,"factory":1927336,"classic":1881236};

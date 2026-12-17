@@ -2,7 +2,7 @@
 
 Ein 3D-Motorradspiel im Browser (three.js). Man fährt Supermoto durch Täler, Steinbrüche und über einen Flugplatz, macht Wheelies, sammelt Münzen und baut in der Werkstatt neue Teile ein.
 
-Diese Version ist **„Fahrerposition Fix 4“**: Der Fahrer sitzt jetzt richtig auf der Sitzbank (entlang der Längsachse verschoben und etwas abgesenkt). Details in `LIES MICH.txt`.
+Die Garage enthält **20 fahrbare Varianten**. Wähle zuerst das Motorrad und dann die Ausführung. Mit „Fahrer anzeigen“ kannst du die Sitzposition prüfen. Beim Losfahren sitzt der Fahrer automatisch auf dem Bike.
 
 ## Spielen
 
@@ -13,10 +13,13 @@ Keine Installation nötig. Alle Dateien müssen im selben Ordner bleiben.
 
 ## Motorräder
 
-- Puch Turbo 50 (2-Takt)
-- Beta RR 125 (2-Takt)
-- Yamaha YZ450F (4-Takt)
-- KTM 500 EXC (4-Takt)
+- Beta RR 555 Carbon (2T)
+- Beta RR 50 Track mit Original, Radical Upper Chrome oder VOCA Lower Titan
+- Beta RR 125 mit Serie oder Titan und FMF
+- Puch Turbo mit Serie oder Titan Sport
+- Yamaha YZ450F 429 mit Serie oder Titan und FMF
+- KTM 500 EXC in Ruby, Midnight, Factory und Classic
+- Sechs weitere Bikes unter „Originale“
 
 ## Was liegt wo?
 
@@ -26,16 +29,17 @@ Keine Installation nötig. Alle Dateien müssen im selben Ordner bleiben.
 | `quellcode/src/` | JavaScript-Quellcode: Welt, Fahrphysik, Steuerung, Ton, Werkstatt |
 | `quellcode/blender/` | Python-Skripte, die die 3D-Modelle in Blender erzeugen |
 | `quellcode/sound/` | Motorsound-Simulation (C und Python) |
-| `quellcode/assets/`, `quellcode/models/` | 3D-Modelle der Motorräder (GLB bzw. gepackt) |
+| `quellcode/assets/` | GLB-Modelle für den Offline-Build und frühere Exporte |
+| `quellcode/src/fleet.js` | Zuordnung der neuen Varianten, Fahrwerte und Farben |
 | `blender-modelle/` | Blender-Dateien der Motorräder |
 
 ## Selbst bauen
 
-Im Ordner `quellcode`:
+Für die Offline-Version im Ordner `quellcode` ausführen
 
 ```sh
-npm install
-sh build.sh
+npm ci
+node offline.mjs
 ```
 
 Mehr dazu in `quellcode/README.md`.

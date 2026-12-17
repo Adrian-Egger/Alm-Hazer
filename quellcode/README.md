@@ -1,3 +1,12 @@
+# Vollgas Supermoto mit 20 Bikes
+
+Die spielbare Offline-Version liegt eine Ebene höher. Zum Neubauen im Ordner quellcode zuerst `npm ci` und dann `node offline.mjs` ausführen. Die Datei daten.js enthält Modelle, Klänge und Texturen. Sie muss im übergeordneten Ordner erhalten bleiben.
+
+Die Zuordnung der eigenen Bikes steht in src/fleet.js. Um die eingebetteten Modelle zu ersetzen, alle 14 GLBs mit den zugehörigen Dateinamen nach quellcode/assets legen und den Build wiederholen. Ohne assets nutzt der Build die bereits eingebetteten Modelle. Der Startbildschirm kommt aus garage.html.
+
+Die Modelle verwenden Meter, Y nach oben und −Z in Fahrtrichtung. wheelF hängt an steer und fork, wheelR an swing. Beide Räder rollen lokal um X. Die beiden Radien stehen in den GLB-Extras der Radknoten. Das Spiel skaliert die Raddrehzahlen auf diese Radien. Der Schwerpunkt und die Kontaktpunkte werden in src/bike.js berechnet.
+
+## Hinweise der ursprünglichen Version
 # Vollgas Supermoto
 
 - `index.html`, `game.js`, `models/`, `textures/`, `sounds/`: das fertige Spiel. Lokal starten: `npx serve .` und die Adresse im Browser öffnen (Doppelklick auf die Datei geht nicht).
@@ -15,7 +24,3 @@ Fahrwerte der Bikes stehen in `src/bike.js` unter `SPECS`, Straßen und Rampen o
 Ein Bike aus Blender neu exportieren: als `.glb` nach `assets/`, dann `sh build.sh`; die Empties (`bike`, `chassis`, `swing`, `steer`, `fork`, `wheelF`, `wheelR`) müssen gleich heißen.
 
 Gelse 50 (Moped): blender/moped.py baut das Modell, Klänge mit `python3 sound/build_sounds.py --nur gelse50 gelse70 gelse100`.
-
-
-## Aktive Motorräder und 3D-Modelle
-Die Spielauswahl nutzt `gelse` (Puch Turbo 50 2T), `hornisse` (Beta RR 125, Spielabstimmung 2T), `lawine` (Yamaha YZ450F 450 4T) und `foehn` (KTM 500 EXC 4T). Die vier GLB-Dateien liegen in `assets/`; die für den Laufzeitlader gepackten Modelle liegen in `models/` und sind in `../daten.js` eingebettet. Die Modellhierarchie stellt `bike`, `chassis`, `swing`, `steer`, `fork`, `wheelF` und `wheelR` bereit.

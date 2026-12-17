@@ -55,22 +55,7 @@ export class Flames {
     this.f = [0, 1, 2, 3].map(() => { const j = mat(JET), k = mat(BALL), o = new THREE.Group(), s = new THREE.Mesh(b, k); for (const r of [0, Math.PI / 3, -Math.PI / 3]) { const m = new THREE.Mesh(g, j); m.rotation.x = r; m.frustumCulled = false; m.renderOrder = 5; o.add(m); } s.frustumCulled = false; s.renderOrder = 6; o.visible = s.visible = false; scene.add(o, s); return { o, s, j, k, l: 0, L: 1, z: 1 }; });
   }
   fire(k, v) { const f = this.f[this.i = (this.i + 1) % 4]; f.L = f.l = [.055, .085, .13][k] * (.85 + Math.random() * .4); f.z = [.26, .48, .85][k] * (.7 + v * .4) * (.85 + Math.random() * .3); f.j.uniforms.seed.value = f.k.uniforms.seed.value = Math.random() * 90; f.fresh = true; }
-  tip(b) {
-    b.updateWorldMatrix(true, true);
-    const inv = b.matrixWorld.clone().invert(); let best = null, rear = Infinity;
-    b.traverse(o => {
-      if (!o.isMesh || !/(09B|Resonanzkammer|Auspuff|Endschalldämpfer)/i.test(o.name)) return;
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      const box = o.geometry.boundingBox; if (!box || box.isEmpty()) return;
-      const toBike = inv.clone().multiply(o.matrixWorld);
-      const p = new THREE.Vector3(box.min.x, (box.min.y + box.max.y) * .5, box.max.z).applyMatrix4(toBike);
-      if (p.x < rear) { rear = p.x; best = p; }
-    });
-    if (best) this.P.copy(best).applyMatrix4(b.matrixWorld);
-    else this.P.set(-.82, .80, .10).applyMatrix4(b.matrixWorld);
-    this.D.set(-1, .035, 0).transformDirection(b.matrixWorld);
-    return this;
-  }
+  tip(b) { b.updateWorldMatrix(true, false); this.P.set(.182, .822, .735).applyMatrix4(b.matrixWorld); this.D.set(0, .33, .944).transformDirection(b.matrixWorld); return this; }
   step(dt, b, cam) {
     if (!this.f.some(f => f.l > 0)) { for (const f of this.f) f.o.visible = f.s.visible = false; return; } this.tip(b);
     for (const f of this.f) { // ein neuer Knaller ist mindestens ein Bild lang zu sehen

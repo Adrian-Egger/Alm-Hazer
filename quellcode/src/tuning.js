@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SPECS } from './bike.js';
 // Werkstatt: Teile, Preise, Leistung, Klang und Lack. Muenzen gibt es nur fuer Wheelies.
-const F = { gelse: 1, gams: .6, hornisse: .85, krampus: 1, lawine: 1, foehn: 1.25 };
+const F = { gelse: 1, gams: .6, hornisse: .75, krampus: 1, lawine: 1, foehn: 1.25 };
 export const SLOTS = [
   ['hdr', 'Krümmer', { S: ['Serie', 0], B: ['KRACHER Edelstahl', 350, 'Zwei Kammern, dumpfer Schlag'], A: ['DONNER Titan', 450, 'Leichter und bissiger'] }],
   ['esd', 'Endschalldämpfer', { S: ['Serie', 0], B: ['KRACHER Alu', 500, 'Tief und richtig laut'], A: ['DONNER Titan', 600, 'Hell, scharf, am meisten Leistung'] }],
@@ -13,8 +13,8 @@ export const SLOTS = [
 ];
 // Fuers Moped gibt es eigene Teile: groessere Zylinder und einen dicken Sportkruemmer
 const MOPED = [
-  ['kit', 'Zylinder', { S: ['50 ccm Serie', 0], A: ['70 ccm Turbo-Sportzylinder', 320, 'Mehr Drehzahl und deutlich stärkerer Durchzug'], B: ['80 ccm Rennzylinder', 900, 'Mehr Hubraum und kräftigerer Zweitakt-Schub'] }],
-  ['hdr', 'Krümmer', { S: ['Serie', 0], B: ['KRACHER Fetter Sportkrümmer', 120, 'Richtig dicke Birne, viel Druck'], A: ['DONNER Resonanz-Auspuff', 170, 'Spitzer Zweitaktklang und stärkeres Drehzahlband'] }],
+  ['kit', 'Zylinder', { S: ['50 ccm Serie', 0], A: ['70 ccm Sportzylinder', 320, 'Dreht viel höher, geht endlich bergauf'], B: ['100 ccm Rennmotor', 900, 'Wassergekühlt, mit Kühler hinterm Beinschild'] }],
+  ['hdr', 'Krümmer', { S: ['Serie', 0], B: ['KRACHER Fetter Sportkrümmer', 120, 'Richtig dicke Birne, viel Druck'], A: ['DONNER Titan Reso', 170, 'Dreht am höchsten, schreit am meisten'] }],
   ['esd', 'Endschalldämpfer', { S: ['Serie', 0], B: ['KRACHER Alu', 90, 'Tiefer und laut'], A: ['DONNER Titan', 120, 'Hell und scharf'] }],
   ['luft', 'Vergaser', { S: ['Serie', 0], A: ['Rennvergaser, offener Filter', 80, 'Man hört ihn richtig ansaugen'] }],
   ['map', 'Zündung', { S: ['Serie', 0], A: ['Rennzündung', 90, 'Mehr Drehzahl und mehr Geknalle'] }],
@@ -22,18 +22,22 @@ const MOPED = [
   ['reif', 'Reifen', { S: ['Serie', 0], A: ['Slicks', 70, 'Mehr Grip am Asphalt, weniger in der Wiesen'], C: ['Crossreifen', 70, 'Grobe Stollen: viel Grip in Wiese, Erde und Schotter, weniger am Asphalt'] }],
 ];
 const REIF = { A: { asphalt: 1.09, grass: .86, dirt: .88, gravel: .92 }, C: { asphalt: .88, grass: 1.6, dirt: 1.3, gravel: 1.34 } };
-export const slotsOf = id => id === 'gelse' ? MOPED : SLOTS;
+export const slotsOf = id => {
+  const slots = profile(id) === 'gelse' ? MOPED : SLOTS;
+  // Die Auspuffanlage steckt bei den Nachbauten bereits in der Modellvariante.
+  return FLEET[id] ? slots.filter(([k]) => k !== 'esd' && k !== 'hdr') : slots;
+};
 const MG = { hdrA: .40, hdrB: .34, esdA: .10, esdB: .08, luftA: .12, mapA: .12 }, MK = { S: 2.2, A: 5.2, B: 9.6 };
 const PS = { gelse: 2.2, gams: 15, hornisse: 36, krampus: 54, lawine: 60, foehn: 65 }, GAIN = { hdrA: .035, hdrB: .028, esdA: .045, esdB: .038, luftA: .02, mapA: .045, kitA: .11 };
-export const price = (id, slot, o) => Math.round(slotsOf(id).find(s => s[0] === slot)[2][o][1] * F[id] / 10) * 10;
+export const price = (id, slot, o) => Math.round(slotsOf(id).find(s => s[0] === slot)[2][o][1] * F[profile(id)] / 10) * 10;
 export const fitOf = (save, id, t) => Object.assign({ hdr: 'S', esd: 'S', luft: 'S', map: 'S', kit: 'S', ritz: 'S', reif: 'S' }, save.fit?.[id], t);
 export const owns = (save, id, slot, o) => o === 'S' || !!save.own?.[id]?.includes(slot + o);
 export const power = f => 1 + Object.keys(f).reduce((s, k) => s + (GAIN[k + f[k]] || 0), 0);
-export const psOf = (id, f) => id === 'gelse' ? Math.round(MK[f.kit] * (1 + Object.keys(f).reduce((s, k) => s + (MG[k + f[k]] || 0), 0)) * 10) / 10 : Math.round(PS[id] * power(f) * 10) / 10;
+export const psOf = (id, f) => profile(id) === 'gelse' ? Math.round(MK[f.kit] * (SPECS[id].boost || 1) * (1 + Object.keys(f).reduce((s, k) => s + (MG[k + f[k]] || 0), 0)) * 10) / 10 : Math.round((SPECS[id].psBase || PS[profile(id)] * (SPECS[id].boost || 1)) * power(f) * 10) / 10;
 export function specOf(id, f) {
-  if (id === 'gelse') { // Leistung bestimmt den Topspeed, die Uebersetzung passt immer dazu
-    const S = SPECS.gelse, ps = psOf(id, f), p = ps * 5.1, c = S.c * (f.ritz === 'L' ? .88 : 1), q = f.ritz === 'K' ? .9 : 1, top = (p * .87 / c) ** (1 / 3) * 1.05 * q, cc = { S: 50, A: 70, B: 100 }[f.kit];
-    return { ...S, id, cc, name: S.name + ' ' + cc, typ: `Zweitakt, ${cc} ccm`, a: Math.min(2.6 + (ps - 2.2) * .5, 8.8) * (f.ritz === 'K' ? 1.1 : f.ritz === 'L' ? .94 : 1), p, c, g: [top * .52, top], mu: REIF[f.reif], knob: f.reif === 'C', ps };
+  if (profile(id) === 'gelse') { // Leistung bestimmt den Topspeed, die Uebersetzung passt immer dazu
+    const S = SPECS[id], ps = psOf(id, f), p = ps * 5.1, c = S.c * (f.ritz === 'L' ? .88 : 1), q = f.ritz === 'K' ? .9 : 1, top = (p * .87 / c) ** (1 / 3) * 1.05 * q, cc = { S: 50, A: 70, B: 100 }[f.kit];
+    return { ...S, id, cc, name: S.base ? S.name : S.name + ' ' + cc, typ: `Zweitakt, ${cc} ccm`, a: Math.min(2.6 + (ps - 2.2) * .5, 8.8) * (f.ritz === 'K' ? 1.1 : f.ritz === 'L' ? .94 : 1), p, c, g: [top * .52, top], mu: REIF[f.reif], knob: f.reif === 'C', ps };
   }
   const S = SPECS[id], m = power(f), g = (f.ritz === 'K' ? .91 : f.ritz === 'L' ? 1.08 : 1) * (1 + (m - 1) * .28), r = f.ritz === 'K' ? 1.07 : f.ritz === 'L' ? .94 : 1;
   const b = S.pb && [...S.pb]; if (b) { if (f.hdr === 'B') { b[1] -= .05; b[2] -= .05; } if (f.hdr === 'A') b[3] += .05; if (f.map === 'A') b[4] += .03; } // KRACHER setzt frueher ein, DONNER schiebt staerker
@@ -41,19 +45,20 @@ export function specOf(id, f) {
 }
 // Klang: Serie ist gedaempft, Zubehoer macht auf. bas/mid/pk/hi sind Filter hinter dem Motor
 export function toneOf(id, f) {
-  const e = f.esd, h = f.hdr; if (id === 'gelse') return { vol: (e === 'S' ? .62 : e === 'A' ? 1 : 1.08) * (h === 'S' ? .85 : 1.05) * { S: .8, A: 1, B: 1.15 }[f.kit], lp: e === 'S' ? 3400 : 20000, bas: e === 'B' ? 5 : 1, mid: h === 'B' ? [340, 4] : h === 'A' ? [620, 3] : [460, 0], pk: e === 'A' ? [2900, 3] : e === 'B' ? [1100, 2.5] : [2700, 0], hi: f.luft === 'A' ? 3 : 0, pop: (f.kit === 'S' ? 0 : h === 'S' ? .2 : .55) + (f.map === 'A' && h !== 'S' ? .3 : 0), deep: 1 }; return { vol: (e === 'S' ? (id === 'foehn' ? .46 : .60) : e === 'A' ? 1 : 1.10) * (h === 'S' ? 1 : 1.05), lp: e === 'S' ? 2900 : 20000, bas: e === 'B' ? 5 : e === 'S' ? 1.5 : 0, mid: h === 'A' ? [460, 3] : h === 'B' ? [270, 4] : [460, 0], pk: e === 'A' ? [2700, 3] : e === 'B' ? [950, 2.5] : [2700, 0], hi: f.luft === 'A' ? 3 : 0, pop: Math.min(1.35, (e === 'S' ? .10 : e === 'A' ? .72 : .85) + (h === 'S' ? 0 : .06) + (f.map === 'A' ? (e === 'S' ? .25 : .42) : 0)), deep: e === 'B' ? .87 : e === 'S' ? .95 : 1.03 };
+  const e = f.esd, h = f.hdr; if (profile(id) === 'gelse') return { vol: (e === 'S' ? .62 : e === 'A' ? 1 : 1.08) * (h === 'S' ? .85 : 1.05) * { S: .8, A: 1, B: 1.15 }[f.kit], lp: e === 'S' ? 3400 : 20000, bas: e === 'B' ? 5 : 1, mid: h === 'B' ? [340, 4] : h === 'A' ? [620, 3] : [460, 0], pk: e === 'A' ? [2900, 3] : e === 'B' ? [1100, 2.5] : [2700, 0], hi: f.luft === 'A' ? 3 : 0, pop: (f.kit === 'S' ? 0 : h === 'S' ? .2 : .55) + (f.map === 'A' && h !== 'S' ? .3 : 0), deep: 1 }; return { vol: (e === 'S' ? (id === 'foehn' ? .46 : .60) : e === 'A' ? 1 : 1.10) * (h === 'S' ? 1 : 1.05), lp: e === 'S' ? 2900 : 20000, bas: e === 'B' ? 5 : e === 'S' ? 1.5 : 0, mid: h === 'A' ? [460, 3] : h === 'B' ? [270, 4] : [460, 0], pk: e === 'A' ? [2700, 3] : e === 'B' ? [950, 2.5] : [2700, 0], hi: f.luft === 'A' ? 3 : 0, pop: Math.min(1.35, (e === 'S' ? .10 : e === 'A' ? .72 : .85) + (h === 'S' ? 0 : .06) + (f.map === 'A' ? (e === 'S' ? .25 : .42) : 0)), deep: e === 'B' ? .87 : e === 'S' ? .95 : 1.03 };
 }
 export const coinsFor = m => m < 8 ? 0 : Math.round(Math.min(m, 100) / 6 + Math.max(0, Math.min(m, 400) - 100) / 4 + Math.max(0, m - 400) / 6);
 
 // ---------------------------------------------------------------- Lack
 export const STOCK = {
   gelse: { main: '#79b7a2', acc: '#f6f1e4', dark: '#1c1d20', frame: '#2a2c30', rim: '#c4c8cc', hub: '#8e9297', fork: '#b9bdc2', anod: '#b9bdc2', spring: '#d8dadc', cover: '#8c8f92', seat: '#1b1c1f', kette: '#a5894a', ritzel: '#8e9297', suit: '#3f7d6b' },
-  gams: { main: '#c8101a', acc: '#c8101a', dark: '#141518', light: '#f3f2ee', num: '#f1f1ee', frame: '#b9bcc0', rim: '#15161a', hub: '#2a2b2f', fork: '#1c1d20', anod: '#1b1d20', spring: '#c8101a', cover: '#3a3c40', seat: '#1b1c1f', kette: '#777a7e', ritzel: '#2a2b2f', suit: '#c8101a' },
+  gams: { main: '#c8101a', acc: '#c8101a', dark: '#141518', light: '#f3f2ee', num: '#f1f1ee', frame: '#b9bcc0', rim: '#15161a', hub: '#2a2b2f', fork: '#1c1d20', anod: '#1b1c1f', spring: '#c8101a', cover: '#3a3c40', seat: '#1b1c1f', kette: '#777a7e', ritzel: '#2a2b2f', suit: '#c8101a' },
   krampus: { main: '#121316', acc: '#00b8a6', dark: '#1d1f23', light: '#e9ecea', frame: '#00a594', rim: '#0b0c0e', hub: '#00a594', fork: '#b27c22', anod: '#00a594', spring: '#e8eceb', cover: '#4a4c50', seat: '#1b1c1f', kette: '#a5894a', ritzel: '#00b8a6', suit: '#00a896' },
   hornisse: { main: '#f2b705', acc: '#0b5d6b', dark: '#141518', light: '#f6f4ec', num: '#f1f1ee', frame: '#0b5d6b', rim: '#17181b', hub: '#0b5d6b', fork: '#b9bdc2', anod: '#2a2c30', spring: '#f2b705', cover: '#55585c', seat: '#1b1c1f', kette: '#a5894a', ritzel: '#0b5d6b', suit: '#e0a800' },
   lawine: { main: '#eeeff0', acc: '#1440b8', dark: '#15171c', num: '#f4f4f2', frame: '#9ea2a8', rim: '#1440b8', hub: '#1a1b1f', fork: '#b27c22', anod: '#1440b8', spring: '#f0c000', cover: '#4d463d', seat: '#1b1c1f', kette: '#a5894a', ritzel: '#1440b8', suit: '#1440b8' },
   foehn: { main: '#8f9499', acc: '#6a22e0', dark: '#141518', light: '#f2f2ef', num: '#f2f2ef', frame: '#6a22e0', rim: '#6a22e0', hub: '#1b1c20', fork: '#b9bdc2', anod: '#24272b', spring: '#f2f2ef', cover: '#2c2d31', seat: '#1b1c1f', kette: '#a5894a', ritzel: '#6a22e0', suit: '#6a22e0' },
 };
+for(const id of Object.keys(FLEET)) STOCK[id]=palette(id);
 export const AREAS = [['main', 'Plastik'], ['acc', 'Dekor'], ['dark', 'Dunkles'], ['light', 'Schrift'], ['num', 'Nummer'], ['frame', 'Rahmen'], ['rim', 'Felgen'], ['hub', 'Naben'], ['fork', 'Gabel'], ['anod', 'Frästeile'], ['spring', 'Feder'], ['cover', 'Motor'], ['ritzel', 'Kettenrad'], ['kette', 'Kette'], ['seat', 'Sitzbank'], ['suit', 'Fahrer']];
 // Feste Lackfarben zum Antippen
 export const FARBEN = [['Weiß', '#f2f2ef'], ['Silber', '#b9bdc2'], ['Grau', '#5f646a'], ['Schwarz', '#141518'], ['Rot', '#d0111c'], ['Orange', '#ff6a00'], ['Gelb', '#ffc800'], ['Gold', '#b98a2e'], ['Giftgrün', '#5ed11a'], ['Dunkelgrün', '#14532d'], ['Mint', '#79b7a2'], ['Türkis', '#00a896'], ['Hellblau', '#3aa7f0'], ['Blau', '#1440b8'], ['Lila', '#6a22e0'], ['Pink', '#ff2d95']];
@@ -69,6 +74,7 @@ function pal(m, id) {
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pO[5];uniform vec3 pN[5];').replace('#include <map_fragment>', '#include <map_fragment>\n{vec3 g=pow(max(diffuseColor.rgb,0.),vec3(.4545)),D=vec3(0.);float W=0.;for(int i=0;i<5;i++){vec3 q=g-pow(pO[i],vec3(.4545));float w=dot(q,q)+1e-4;w=1./(w*w);D+=w*(pN[i]-pO[i]);W+=w;}diffuseColor.rgb=max(diffuseColor.rgb+D/W,0.);}'); }; m.customProgramCacheKey = () => 'pal'; m.needsUpdate = true;
 }
 export function paint(view, id, P, hi) {
+  if(FLEET[id])return paintModel(view,STOCK[id],P,hi);
   view.mats ||= (() => { const M = new Set(); view.m.traverse(o => { if (o.isMesh) M.add(o.material); }); const L = [...M].filter(m => DIRECT[m.name] || /^(shroud|side|mask|pad|seat)/.test(m.name)); for (const m of L) { m.userData.o = { r: m.roughness, m: m.metalness, c: m.clearcoat || 0 }; if (!DIRECT[m.name]) pal(m, id); } return L; })();
   for (const m of view.mats) {
     const k = DIRECT[m.name]; if (k) m.color.set(P[k]); else { const { L, u } = m.userData.pal; L.forEach((q, i) => { const c = u.pN.value[i]; if (!q[1]) c.set(q[0]); else if (q[1] === 'seat2') c.set(P.seat).multiplyScalar(.55); else c.set(P[q[1]]); }); }
@@ -78,9 +84,10 @@ export function paint(view, id, P, hi) {
 export function mount(view, f) { for (const [k, s] of [['h', f.hdr], ['e', f.esd], ['z', f.kit]]) for (const v of 'SAB') { const o = view.m.getObjectByName(k + v); if (o) o.visible = v === s; } if (f.reif === 'C' && !view.knob) view.knob = [knobs(view.wheelF, true, view.S), knobs(view.wheelR, false, view.S)]; if (view.knob) for (const k of view.knob) k.visible = f.reif === 'C'; }
 // Stollen fuer die Crossreifen, sitzen auf der Rundung vom Reifen
 function knobs(wheel, front, S) {
-  const R = S.r || (front ? .30 : .305), w = S.r ? .052 : S.pro ? (front ? .066 : .088) : front ? .060 : .080, n = 34, st = Math.PI * 2 / n, L = [], box = new THREE.BoxGeometry(1, 1, 1), O = new THREE.Object3D(); O.rotation.order = 'XYZ';
+  const R = wheel.userData.radius || S.r || (front ? .30 : .305), w = S.auto ? .052 : S.base ? (front ? .055 : .069) : S.pro ? (front ? .066 : .088) : front ? .060 : .080, n = 34, st = Math.PI * 2 / n, L = [], box = new THREE.BoxGeometry(1, 1, 1), O = new THREE.Object3D(); O.rotation.order = 'XYZ';
   for (let i = 0; i < n; i++) { const a = i * st, odd = i & 1; for (const [x, d, t, bw, bl] of odd ? [[-.17, .0008, .03, .30, .62], [.17, .0008, .03, .30, .62], [-.80, .0225, .62, .26, .60], [.80, .0225, .62, .26, .60]] : [[0, 0, 0, .34, .62], [-.52, .0088, .30, .30, .66], [.52, .0088, .30, .30, .66]]) L.push([a, x * w, R - d, Math.sign(x) * t, bw * w, bl * st * R]); }
   const m = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: '#1a1b1d', roughness: .92 }), L.length), P = new THREE.Matrix4(), Q = new THREE.Matrix4();
   L.forEach(([a, x, r, t, bw, bl], i) => { P.makeRotationX(a); O.position.set(x, r - .001, 0); O.rotation.set(0, 0, -t); O.scale.set(bw, .022, bl); O.updateMatrix(); m.setMatrixAt(i, Q.multiplyMatrices(P, O.matrix)); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; wheel.add(m); return m;
 }
 export const areaOf = n => DIRECT[n] || (/^(shroud|side|mask)/.test(n) ? 'main' : n === 'seat' ? 'seat' : n === 'pad' ? 'acc' : null);
+import { FLEET, profile, palette, paintModel } from './fleet.js';

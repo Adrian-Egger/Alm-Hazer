@@ -17,6 +17,18 @@ h1,h2,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .garage .hud,.ride #garage,body:not(.ride) .hud,body:not(.garage) #garage{display:none!important}
 #garage .hd{flex-wrap:wrap;gap:2px 10px}@media(max-width:819px){.shop #shopIn .sw:not(.fin){display:flex;overflow-x:auto;touch-action:pan-x;padding-bottom:4px}.shop #shopIn .sw:not(.fin) button{flex:none}.shop.farben #bt{display:none}.shop.farben #bn{font-size:30px}.shop.farben #garage .in>.sp{min-height:32vh}}
+
+.fleet{margin:12px 0;display:grid;gap:5px}
+.fleetLabel{display:flex;justify-content:space-between;font:bold 13px/1.3 Arial,sans-serif;letter-spacing:1.3px;text-transform:uppercase}
+#bikeIndex{color:var(--red);font-variant-numeric:tabular-nums}
+.fleet select{appearance:auto;width:100%;height:40px;padding:4px 10px;color:var(--ink);background:white;border:1px solid #14161b44;border-radius:4px;cursor:pointer;font:700 18px/1.1 'Barlow Condensed',Arial,sans-serif;touch-action:manipulation!important}
+.fleet #variant{background:var(--ink);color:white;opacity:1}
+.fleet select:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.fleet #variant:disabled{cursor:default}
+@media(max-height:820px){#garage .in{padding-top:12px;gap:8px}.garage:not(.shop) #bn{font-size:38px}.fleet{margin:8px 0}.fleet select{height:36px}#bx{font-size:15px}}
+@media(max-width:819px){.fleet{grid-template-columns:1fr 1.15fr}.fleetLabel{grid-column:span 2}.fleet select{min-width:0;font-size:16px;padding:4px}}
+#riderSwitch{width:auto;padding:0 16px;font:700 19px/1 'Barlow Condensed',Arial,sans-serif}
+@media(max-width:819px){.garage:not(.shop) .arr{display:flex;position:absolute;top:82px;right:14px;bottom:auto}.arr #prev,.arr #next{display:none}#riderSwitch{min-height:34px;font-size:15px;padding:0 9px}}
 </style>
 </head>
 <body>
@@ -61,13 +73,17 @@ details summary{cursor:pointer;font-weight:700;font-size:20px;min-height:36px}#g
  <div class="hd"><h1>Vollgas Supermoto</h1><p class="mz"><i></i><b id="c2">0</b> Münzen</p></div>
  <div class="sp"></div>
  <div><h2 id="bn"></h2><p id="bt"></p><p id="bx"></p>
-  <div class="pick"><button id="b50" data-b="gelse">50 ccm</button><button id="b125" data-b="hornisse">125 ccm</button><button id="b450" data-b="lawine">450 ccm</button><button id="b500" data-b="foehn">500 ccm</button></div><ul id="bars"></ul></div>
+  <div class="fleet noshop">
+   <div class="fleetLabel"><label for="family">Motorrad</label><span id="bikeIndex"></span></div>
+   <select id="family" aria-label="Motorrad"></select>
+   <select id="variant" aria-label="Variante"></select>
+  </div><ul id="bars"></ul></div>
  <div class="noshop"><button id="go">Losfahren</button><button id="shopB">Werkstatt <span>Teile und Farben</span></button><div class="sub"><button id="go2">Trickplatz</button><button id="go3">Auf die Alm</button></div><div class="sub"><button id="go4">Kartbahn</button><button id="go5">Cross</button></div><div class="sub"><button id="go6">Flugplatz</button><button id="go7">Steinbruch</button></div></div>
  <section id="shop"><div class="tabs"><button id="tabT">Teile</button><button id="tabF">Farben</button></div><div id="shopIn"></div><div class="foot"><p id="note" role="status"></p><button id="buy"></button><div class="sub"><button id="hear">Motor anhören</button><button id="back">Fertig</button></div></div></section>
  <dl id="rec" class="noshop"></dl>
  <details class="noshop"><summary>Ziele, <span id="gs"></span></summary><ul id="goals"></ul></details>
  <div class="noshop"><button id="ql" style="text-decoration:underline;font-weight:600"></button></div>
-</div><div class="arr"><button id="prev" aria-label="Voriges Bike">‹</button><button id="next" aria-label="Nächstes Bike">›</button></div></main>
+</div><div class="arr"><button id="riderSwitch">Fahrer anzeigen</button><button id="prev" aria-label="Voriges Bike">‹</button><button id="next" aria-label="Nächstes Bike">›</button></div></main>
 
 <style>
 .hud{position:fixed;pointer-events:none}.hud button{pointer-events:auto}

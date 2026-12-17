@@ -1,40 +1,18 @@
-VOLLGAS SUPERMOTO
+VOLLGAS SUPERMOTO   /   20 BIKES
 
-1. ZIP ganz entpacken (Rechtsklick, Alle extrahieren).
-2. "Spiel starten.html" doppelklicken, am besten mit Chrome oder Edge.
+Den gesamten Ordner entpacken und „Spiel starten.html“ mit Chrome oder Edge öffnen.
+Das Spiel läuft offline. Lass daten.js und game.js neben der Startdatei liegen.
 
-Internet und Installation brauchst nicht. Der erste Start dauert ein paar Sekunden.
-Die Dateien müssen im selben Ordner bleiben.
-Münzen und Teile werden im Browser gespeichert, getrennt von der Online-Version.
+Garage
+Im ersten Feld wählst du das Motorrad, im zweiten die Variante.
+Unter „Originale“ findest du die sechs bisherigen Bikes.
+Mit den Pfeilen links und rechts wechselst du durch alle 20 Modelle.
+Mit „Fahrer anzeigen“ siehst du die Sitzposition. Auf der Straße fährt der Fahrer immer mit.
 
-Im Ordner quellcode liegen die Programme für Spiel, Blender-Modelle und Klänge.
+Fahren
+W gibt Gas, A und D lenken. S bremst vorne, die Leertaste hinten.
+Mit Escape kommst du zurück zur Garage.
 
-Motorradauswahl:
-- Puch Turbo 50 ccm (2T)
-- Beta RR 125 2T
-- Yamaha YZ450F 450 ccm (4T)
-- KTM 500 EXC 500 ccm (4T)
-
-Insgesamt sind nur die Puch und die Beta Zweitakter.
-
-Die vier aktiven 3D-Modelle sind jetzt direkt ins Spiel eingebettet:
-- Puch Turbo 50 2T
-- Beta RR 125 (Spielphysik und Sound als 2T)
-- Yamaha YZ450F 450 4T
-- KTM 500 EXC 4T
-Die GLB-Modelle liegen zusätzlich unter quellcode/assets/ und sind für die Spielhierarchie vorbereitet.
-Hinweis: Das gelieferte Beta-RR-125-GLB zeigt laut seinen Modelldaten einen Viertakt-Zylinderkopf; der Spielsound und die Fahrdaten der Beta sind auf Zweitakt eingestellt.
-
-Korrekturen der 3D-Ausrichtung:
-- Radrotation auf die tatsächliche Radachse der GLB-Modelle gelegt.
-- Schwinge um die Hinterradachse ausgerichtet.
-- Fahrer im Spielfahrzeug-Koordinatensystem verankert, nicht an der 90-Grad-Modellrotation.
-- Auspuffflammen werden an der Auspuff-Geometrie (09B/Resonanzkammer) positioniert und nach hinten ausgestoßen.
-
-Fahrerposition: Der komplette Fahrer-Rig wurde 22 cm nach vorne verschoben, damit er mittiger auf der Sitzbank sitzt.
-
-Fahrerposition Nachkorrektur: Fahrer-Rig insgesamt auf -0,52 m in Fahrtrichtung verschoben (vorher -0,22 m).
-
-Fahrerposition Höhenkorrektur: Fahrer-Rig um 18 cm abgesenkt; Vorwärtsposition bleibt bei 52 cm.
-
-Fahrerposition Fix 4: Position entlang der Längsachse des Motorrads korrigiert (X +0,24 m statt seitlichem Z-Versatz), 5 cm weiter abgesenkt. Fahrer-Rig bleibt Kind der bewegten Neigegruppe (tilt) und bewegt sich mit dem Motorrad.
+Bei den 14 neuen Modellen ist die Auspuffanlage Teil der gewählten Variante.
+Weitere Teile und Farben gibt es in der Werkstatt. Die Fahrwerte sind fürs Spiel abgestimmt.
+Münzen und Teile speichert der Browser lokal. Beim Öffnen über einen anderen Dateipfad kann ein neuer Spielstand entstehen.

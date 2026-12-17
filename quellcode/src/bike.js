@@ -4,20 +4,21 @@ import { clamp, lerp, sstep, HALF } from './world.js';
 const G = 9.81, LU = .2545, LF = .262, LT = .43, LS = .437, V3 = THREE.Vector3;
 // a: max. Beschleunigung, p: Leistung je kg, c: Luftwiderstand, g: Gangendgeschwindigkeiten (m/s)
 export const SPECS = {
-  gelse:   { name: 'Puch Turbo', typ: '50 ccm Zweitakt', txt: 'Klassische Puch Turbo mit Zweitakt-Charakter. Mit Sportzylinder und Reso wird sie deutlich kräftiger.', a: 2.6, p: 11.2, c: .0034, g: [7.4, 15], pop: 12.5, idle: .20, two: true, s: .795, auto: true, r: .268, sit: [-.185, .24, .16], ft: [.135, .345, -.08], grip: [.300, 1.020, -.155], tail: [[-.325, .134], [-.322, .19], [-.20, .50]], red: '7.300', tune: [.4, .4, .9] },
-  gams:    { name: 'Beta RR 125 4T', typ: '125 ccm Viertakt', txt: 'Nicht Teil der aktuellen Motorradauswahl.', a: 6.2, p: 62, c: .0021, g: [9, 14, 19, 24, 28, 32], pop: 8.2, idle: .16, two: false, s: .97, red: '10.500', tune: [.38, .42, .95] },
-  krampus: { name: 'Nicht verfügbar', typ: 'Nicht verfügbar', txt: 'Dieses Motorrad ist nicht Teil der Auswahl.', a: 10.4, p: 170, c: .0024, g: [12, 18, 25, 31, 37, 43], pop: 6.6, idle: .14, two: true, pb: [.32, .46, .62, 1.22, .93], s: 1, red: '9.500', tune: [.86, .82, .78] },
-  hornisse: { name: 'Beta RR 125 2T', typ: '125 ccm Zweitakt', txt: 'Beta RR 125 Zweitakt mit hochdrehendem Motor, kräftigem Resonanz-Powerband und scharfem Zweitakt-Sound.', a: 9.6, p: 128, c: .0022, g: [11, 15.8, 21, 26.4, 31.6, 36.5], pop: 7.4, idle: .13, two: true, pb: [.30, .60, .73, 1.20, .95], s: .97, slip: .535, red: '12.400', tune: [.9, .8, .9] },
-  lawine:  { name: 'Yamaha YZ450F', typ: '450 ccm Viertakt', txt: 'Starker Yamaha-Viertakter mit direktem Ansprechverhalten, kräftigem Durchzug und hoher Drehzahl.', a: 11, p: 198, c: .00235, g: [13, 20, 28, 35, 41, 47], pop: 5.6, idle: .17, two: false, s: 1, red: '11.000', tune: [1, 1, .6] },
-  foehn:   { name: 'KTM 500 EXC', pro: false, typ: '500 ccm Viertakt', txt: 'Kräftiger 500er EXC-Einzylinder mit sattem Drehmoment aus niedrigen Drehzahlen.', a: 12.5, p: 238, c: .0021, g: [14, 21.5, 30, 38, 44.5, 50.5], pop: 5.4, idle: .155, two: false, s: 1, qs: .085 },
+  gelse:   { name: 'Gelse', typ: 'Moped', txt: 'Zwei Gänge, schaltet von selber. Serie geht grad 50, voll ausgebaut hängt sie die 125er ab.', a: 2.6, p: 11.2, c: .0034, g: [7.4, 15], pop: 12.5, idle: .20, two: true, s: .795, auto: true, r: .268, sit: [-.185, .24, .16], ft: [.135, .345, -.08], grip: [.300, 1.020, -.155], tail: [[-.325, .134], [-.322, .19], [-.20, .50]], red: '7.300', tune: [.4, .4, .9] },
+  gams:    { name: 'Gams 125', typ: 'Viertakt', txt: 'Leicht und gutmütig. Fürn Wheelie musst ordentlich am Lenker reißen.', a: 6.2, p: 62, c: .0021, g: [9, 14, 19, 24, 28, 32], pop: 8.2, idle: .16, two: false, s: .97, red: '10.500', tune: [.38, .42, .95] },
+  krampus: { name: 'Krampus 300', typ: 'Zweitakt', txt: 'Unten rum brav, dann reißt das Powerband an und hört nimmer auf. Nix für Nervöse.', a: 10.4, p: 170, c: .0024, g: [12, 18, 25, 31, 37, 43], pop: 6.6, idle: .14, two: true, pb: [.32, .46, .62, 1.22, .93], s: 1, red: '9.500', tune: [.86, .82, .78] },
+  hornisse: { name: 'Hornisse 125', typ: 'Zweitakt', txt: 'Unten schlaft sie. Ab 7.500 Touren kommt das Powerband, dann musst di festhalten.', a: 9.6, p: 128, c: .0022, g: [11, 15.8, 21, 26.4, 31.6, 36.5], pop: 7.4, idle: .13, two: true, pb: [.30, .60, .73, 1.20, .95], s: .97, slip: .535, red: '12.400', tune: [.9, .8, .9] },
+  lawine:  { name: 'Lawine 450', typ: 'Viertakt', txt: 'Druck aus jeder Drehzahl. Geht im Zweiten no von allein aufs Hinterrad.', a: 11, p: 198, c: .00235, g: [13, 20, 28, 35, 41, 47], pop: 5.6, idle: .17, two: false, s: 1, red: '11.000', tune: [1, 1, .6] },
+  foehn:   { name: 'Föhn 500', pro: true, typ: 'Viertakt', txt: 'Brutaler Druck von ganz unten. Die Nachbarn kennen di beim Vornamen.', a: 12.5, p: 238, c: .0021, g: [14, 21.5, 30, 38, 44.5, 50.5], pop: 5.4, idle: .155, two: false, s: 1, qs: .085 },
 };
+installFleet(SPECS);
 const PHI0 = .80, RC = 1.0, K2 = 1.32, BAL = Math.PI / 2 - PHI0;
 // Fahrwerk, alles je kg Masse: Radstand -XR..XF um den Schwerpunkt, Hoehe HC, statisch SAG eingefedert, Federweg CM
 const XR = .70, HC = .64, RW = .305, SAG = .10, CM = .27, HY = HC - RW, EXT = HY + SAG, KI = .30, KR = 52, KF = 46;
 const MU = { asphalt: 1, gravel: .66, dirt: .74, grass: .56 };
 
 export class Bike {
-  constructor(world) { this.w = world; this.ev = []; this.spec = SPECS.gelse; this.reset(-12, 154, -1.35); }
+  constructor(world) { this.w = world; this.ev = []; this.spec = SPECS.gams; this.reset(-12, 154, -1.35); }
   reset(x, z, yaw) {
     Object.assign(this, { x, z, yaw, vx: 0, vz: 0, P: 0, om: 0, stop: 0, som: 0, lean: 0, st: 0, thr: 0, gear: 0, rpm: .16, air: false, airT: 0, vy: 0, crash: 0, beta: 0, spin: 0, spinF: 0, flip: 0, rot: 0, yawV: 0, surf: 'asphalt', shift: 0, pose: 0, poseK: '', slideV: 0, lrV: 0, bail: null, cr: SAG, cf: SAG, Fr: 5, Ff: 5, off: 0, fT: 0, acc: 0, wh: false, scr: 0, press: 0, hitOm: 0 });
     this.L = 1.485 * this.spec.s; this.XF = this.L - XR; this.y = this.gh(x, z); const f = this.fwd(); this.Pg = this.Ps = this.P = Math.atan2(this.gh(x + f.x * this.L, z + f.z * this.L) - this.y, this.L);
@@ -196,12 +197,15 @@ function suitGeo(m) { // Gewichte aus Blender (9 Werte) auf die vier staerksten 
 export class BikeView {
   constructor(gltf, rider, skin = m => m, S = {}) { this.S = S; this.r0 = S.r || .305;
     this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.tilt = new THREE.Group(); this.root.add(this.tilt);
-    const m = this.m = gltf; this.tilt.add(m); const s = m.getObjectByName('bike').scale.x; this.s = s; m.position.set(0, -this.r0 * s, -.72 * s);
+    const m = this.m = gltf; this.tilt.add(m); const s = m.getObjectByName('bike').scale.x; this.s = s; m.position.set(0, -this.r0 * s, S.base ? -S.s * 1.485 / 2 : -.72 * s);
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; if (o.material.normalMap) o.material.normalMap.anisotropy = 4; if (o.material.name === 'drl') o.material.emissiveIntensity = 2.2; } });
     for (const n of ['chassis', 'swing', 'steer', 'fork', 'wheelF', 'wheelR']) { this[n] = m.getObjectByName(n); } this.b = m.getObjectByName('bike');
+    this.frontRadius = this.wheelF.userData.radius || S.rf || S.r || .30;
+    this.rearRadius = this.wheelR.userData.radius || this.r0;
+    this.armLength = Math.abs(this.wheelR.position.z) || .55;
     this.q0 = this.steer.quaternion.clone(); this.sw0 = this.swing.quaternion.clone(); this.fy = this.fork.position.y; this.b.updateMatrixWorld(true); this.by = this.b.position.y; this.ch0 = this.chassis.position.y; this.st0 = this.steer.position.y; this.sy0 = this.swing.position.y;
-    this.grip = [1, -1].map(q => this.steer.worldToLocal(this.tilt.localToWorld(S.grip ? new V3(q * S.grip[0], S.grip[1], S.grip[2]) : new V3(q * .338, 1.128, -.291)))); this.wf = 0; this.wr = 0; this.wfz = this.wheelF.rotation.z; this.wrz = this.wheelR.rotation.z;
-    this.r = new THREE.Group(); this.tilt.add(this.r); this.r.position.set(.24, -.23, 0); this.part = {}; const p = this.part;
+    this.grip = [1, -1].map(q => this.steer.worldToLocal(this.b.localToWorld(S.grip ? new V3(q * S.grip[0], S.grip[1], S.grip[2]) : new V3(q * .338, 1.128, -.291)))); this.wf = 0; this.wr = 0;
+    this.r = new THREE.Group(); this.b.add(this.r); this.part = {}; const p = this.part;
     const rig = rider.getObjectByName('rig'), bind = JSON.parse(rig.userData.bind), src = rider.getObjectByName('suit'); this.wrist = new V3(...JSON.parse(rig.userData.wrist));
     const shade = o => o.traverse(q => { if (q.isMesh) { q.castShadow = q.receiveShadow = true; q.material = skin(q.material); } });
     const get = (n, k, par, mir) => { const o = rider.getObjectByName(n).clone(true); shade(o); (par || this.r).add(o); o.position.set(0, 0, 0); if (mir) o.scale.x *= -1; if (k) p[k] = o; return o; };
@@ -212,7 +216,7 @@ export class BikeView {
       if (!q.isMesh) return; const g = suitGeo(q), me = new THREE.SkinnedMesh(g, skin(q.material)); me.frustumCulled = false; me.castShadow = me.receiveShadow = true; this.r.add(me); me.bind(skel, new THREE.Matrix4()); (this.suit ||= []).push(me);
     });
     get('head', 'head'); for (const i of [0, 1]) { get('hand', 'hand' + i, null, i); get('foot', 'foot' + i, null, i); get('shaft', null, p['sh' + i], i); }
-    this.rot0 = new THREE.Quaternion().setFromRotationMatrix(this.tilt.matrixWorld.clone().invert().multiply(this.steer.matrixWorld)).invert();
+    this.rot0 = new THREE.Quaternion().setFromRotationMatrix(this.b.matrixWorld.clone().invert().multiply(this.steer.matrixWorld)).invert();
     this.hip = new V3(0, .995, .13); this.pitchT = -.42; this.twist = 0; this.foot = [0, 0]; this.p = {};
   }
   update(dt, B, I, idle) {
@@ -221,12 +225,17 @@ export class BikeView {
     L.ww = B.crash ? 0 : clamp((L.ww || 0) + (B.wh ? dt * 8 : -dt * 4), 0, 1); const up = L.ww * Math.atan2(Math.sin(B.P - B.Ps), Math.cos(B.P - B.Ps)); L.root.rotation.set(B.P - up, B.yaw, 0);
     // Schraeglage um die Aufstandslinie
     const le = B.lean; L.tilt.quaternion.setFromAxisAngle(Z.set(0, 0, 1), -le).multiply(Q.setFromAxisAngle(X.set(1, 0, 0), up)); L.tilt.position.set(Math.sin(le) * -r * 0 + (B.air ? 0 : -r * Math.sin(-le) * 0), 0, 0); if (!B.air) { L.tilt.position.y = -r + r * Math.cos(le) + (B.crash ? Math.abs(Math.sin(le)) * .12 : 0); L.tilt.position.x = r * Math.sin(le); }
-    const sr = B.crash ? 0 : B.cr - SAG, sf = B.crash ? 0 : B.cf - SAG; L.swing.quaternion.copy(L.sw0).premultiply(Q.setFromAxisAngle(Z.set(0, 0, 1), -sr / .55)); L.fork.position.y = L.fy + clamp(sf, -.10, .14);
-    L.wr -= B.spin * dt * .305 / r; L.wf -= B.spinF * dt * .305 / r; L.wheelR.rotation.z = L.wrz + L.wr; L.wheelF.rotation.z = L.wfz + L.wf;
+    const sr = B.crash ? 0 : B.cr - SAG, sf = B.crash ? 0 : B.cf - SAG; L.swing.quaternion.copy(L.sw0).premultiply(Q.setFromAxisAngle(X.set(1, 0, 0), -sr / L.armLength)); L.fork.position.y = L.fy + clamp(sf, -.10, .14);
+    // Spin kommt aus der Physik in rad/s für 305 mm hinten und 300 mm vorne.
+    // Umrechnen auf den tatsächlichen Abrollradius. Gabel und Schwinge bleiben unabhängig.
+    L.wr = (L.wr - B.spin * dt * .305 / L.rearRadius) % (2 * Math.PI);
+    L.wf = (L.wf - B.spinF * dt * .300 / L.frontRadius) % (2 * Math.PI);
+    L.wheelR.rotation.set(L.wr, 0, 0);
+    L.wheelF.rotation.set(L.wf, 0, 0);
     const sa = B.crash ? .5 : clamp(-B.beta * .85, -.6, .6) * (B.air ? 0 : 1) - B.st * clamp(1 - B.speed / 12, .05, 1) * .5 + (B.air ? B.lean * .5 : 0) + (B.wh ? B.st * .5 * clamp(1 - B.speed / 12, .05, 1) - B.lean * .22 : 0); L.sa = lerp(L.sa || 0, sa, k); L.steer.quaternion.copy(L.q0).multiply(Q.setFromAxisAngle(Y.set(0, 1, 0), L.sa));
     if (B.crash && B.bail) return this.ragdoll(dt, B);
     // Fahrerhaltung
-    if (L.r.parent !== L.tilt) { L.tilt.add(L.r); L.r.position.set(0, 0, 0); L.r.rotation.set(0, 0, 0); }
+    if (L.r.parent !== L.b) { L.b.add(L.r); L.r.position.set(0, 0, 0); L.r.rotation.set(0, 0, 0); }
     const wh = clamp((B.P - B.Ps) * 2.2, 0, 1), air = B.air ? 1 : 0, rough = B.surf !== 'asphalt' && B.speed > 5 ? 1 : 0, stand = Math.max(air, rough * .8, B.stop * 2 > 1 ? 1 : B.stop * 2), dr = clamp(Math.abs(B.beta) * 2.2 - .25, 0, 1) * (1 - air), hard = clamp(Math.abs(B.lean) * 1.8 - .75, 0, 1) * (1 - air) * (1 - wh), body = I.body;
     let hy = .995 + stand * .16 - wh * .02, hz = .13 + wh * .07 + stand * .10 + Math.max(0, -body) * -.1 + Math.max(0, body) * (.04 + air * .08) + B.stop * .25, hx = (B.lean * .13 + wh * (B.st * .07 + B.lean * .10)) * (1 - air), tp = -.40 - stand * .38 + wh * .13 + Math.max(0, body) * .08 - Math.max(0, -body) * .25 + B.stop * .35;
     const vt = B.wh ? sstep(1.0, 1.45, B.P - B.Ps) : 0; if (vt) { hy = lerp(hy, 1.13, vt); hz = lerp(hz, .05, vt); tp = lerp(tp, -.78, vt); } // Schleifen: auf den Rasten stehen
@@ -237,7 +246,7 @@ export class BikeView {
     const p = L.part, qT = new THREE.Quaternion().setFromEuler(new THREE.Euler(L.pitchT, L.twist, (B.lean * (.28 - .16 * wh) - (L.sl = lerp(L.sl || 0, B.st * wh, k * .6)) * .13) * (1 - air), 'YXZ')); p.torso.position.copy(L.hip); p.torso.quaternion.copy(qT);
     const at = (x, y, z) => new V3(x, y, z).applyQuaternion(qT).add(L.hip);
     p.head.position.copy(at(0, .60, -.02)); p.head.quaternion.setFromEuler(new THREE.Euler(clamp(-L.pitchT * .0 - (B.P - B.Ps) * .55 - .05 - vt * .25, -.75 - vt * .4, .3) + (ps > 0 && pk === 'super' ? .3 * ps : 0), L.twist + clamp(-B.st * .3 + B.beta * -.5, -.6, .6), B.lean * .55 * (1 - air), 'YXZ'));
-    L.tilt.updateWorldMatrix(true, true); const inv = L.tilt.matrixWorld.clone().invert(), toB = inv.multiply(L.steer.matrixWorld);
+    L.b.updateWorldMatrix(false, true); const inv = L.b.matrixWorld.clone().invert(), toB = inv.multiply(L.steer.matrixWorld);
     for (const i of [0, 1]) {
       const s = i ? -1 : 1, h = L.grip[i].clone().applyMatrix4(toB), gq = new THREE.Quaternion().setFromRotationMatrix(toB).multiply(L.rot0), w = V(L.wrist, s), free = ps > 0 && pk === 'nohand' ? sstep(0, 1, ps) : 0;
       h.add(w.clone().applyQuaternion(gq)); if (free) h.lerp(at(s * .66, .70, .05), free);
@@ -259,3 +268,4 @@ export class BikeView {
     for (const i of [0, 1]) { const s = i ? -1 : 1; limb(p['ua' + i], p['fa' + i], new V3(s * .188, .467, -.025), new V3(s * (.50 + .1 * Math.sin(t + i)), .55 + Math.sin(t * 1.1 + i * 2) * .35 * fl, -.22 * fl), LU, LF, new V3(s, -.5, .4)); L.setHand(i, Q2.identity(), 1, s); limb(p['th' + i], p['sh' + i], new V3(s * .11, 0, 0), new V3(s * .26, -.78 + .2 * fl, (Math.sin(t + i * 3) * .4 - .1) * fl), LT, LS, new V3(s * .2, 0, -1)); L.setFoot(i, s, 1); }
   }
 }
+import { installFleet } from './fleet.js';
