@@ -50,10 +50,13 @@ export function engine(id,fit,gain,knob=false) {
   const [key,trim]=variants[id]||[id,1], m=motors[key];
   const mass=m.kg+80, ratio=fit.ritz==='K' ? .91 : fit.ritz==='L'?1.08:1;
   const auto=key==='puch'||key==='puchti';
-  const revScale=auto ? ({S:1,A:1.26,B:1.47}[fit.kit]||1) : fit.kit==='A'?1.035:1;
+  const revScale=auto ? ({S:1,A:1.26,B:1.47,C:1.7}[fit.kit]||1) : fit.kit==='A'?1.035:1;
   const curve=m.points.map(([rpm,nm],i)=>[Math.round(rpm*revScale),
     nm*trim*gain/revScale*(fit.hdr==='B'&&i<m.points.length-2?1.035:1)]);
-  const limit=curve.at(-1)[0], g=m.gears.map(kmh=>kmh*ratio*revScale/3.6);
+  // Moped-Getriebe aus der Werkstatt: mehr Gaenge, laengerer letzter Gang
+  const N=auto?{A:4,B:6}[fit.gang]:0, top=m.gears.at(-1)*(N===6?1.45:1.25), low=N===6?.36:.42;
+  const gears=N?Array.from({length:N},(_,i)=>top*low**((N-1-i)/(N-1))):m.gears;
+  const limit=curve.at(-1)[0], g=gears.map(kmh=>kmh*ratio*revScale/3.6);
   const c=.5*1.225*m.area/mass;
   const pull=g.map(v=>omega*limit*m.eta/(mass*v));
   const [rpmPeak,torque]=curve.reduce((best,p)=>p[1]>best[1]?p:best);

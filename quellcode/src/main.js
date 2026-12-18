@@ -285,7 +285,7 @@ function choose(id){
   select(id);
   B.reset(GP.x,GP.z,GP.yaw);
 }
-const sid = S => S.cc ? 'gelse' + S.cc : profile(S.id);
+const sid = S => S.cc ? 'gelse' + Math.min(S.cc, 100) : profile(S.id);
 let want = null; function select(id, quiet) { want = id; updatePicker(id); access(id); if (!V[id]) { $('shopB').disabled=true; $('bt').textContent = 'Bike wird geladen'; getBike(id).then(() => { if (want === id && mode === 'garage') select(id); }).catch(() => { if (want === id) { $('shopB').disabled=false;want=save.bike;updatePicker(save.bike);access(save.bike);$('bt').textContent='Laden hat nicht geklappt'; } }); return; } $('shopB').disabled=false; save.bike = id; access(id); store(); if (view) scene.remove(view.root); view = V[id]; view.b.userData.exhaustTip=outlet(id); view.r.visible=showRider&&!shop.on; scene.add(view.root); shop.try = {}; shop.draft = {}; rev = 0; B.spec = specOf(id, fitOf(save, id)); B.L = 1.485 * B.spec.s; B.XF=B.L-.70; sound.setBike(B.spec, sid(B.spec)); fitBike(id); $('bn').textContent = B.spec.name; $('bx').textContent = B.spec.txt; showBars(); if (shop.on) shopDraw(); document.querySelectorAll('[data-b]').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === id)); }
 function showBars() {
   const s=B.spec;

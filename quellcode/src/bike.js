@@ -254,7 +254,7 @@ function suitGeo(m) { // Gewichte aus Blender (9 Werte) auf die vier staerksten 
 }
 // Oberkante der Sitzbank 40 cm hinter dem Modellursprung und Steigung nach hinten.
 function saddle(S) {
-  if (S.auto) return {y: .787, slope: .045};
+  if (S.auto || S.cc) return {y: .787, slope: .045};
   if (S.angelEye) return {y: .941, slope: .16};
   if (S.base === 'foehn') return {y: .980, slope: .17};
   if (S.base === 'lawine') return {y: .940, slope: .17};
