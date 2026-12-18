@@ -121,6 +121,52 @@ details summary{cursor:pointer;font-weight:700;font-size:20px;min-height:36px}#g
 .mouseLocked #mouseHint{display:flex}
 @media(max-width:1020px){#tools button{padding:0 7px;font-size:16px}}
 @media(max-width:900px){#top{top:68px}#tools{max-width:calc(100vw - 28px);gap:4px}#tools button{line-height:1.04;padding:0 5px}}
+#worldMap{--side:clamp(222px,21vw,290px);--edge:min(calc(100dvh - 40px),calc(100vw - var(--side) - 40px));border:0;padding:0;max-width:none;max-height:none;overflow:hidden;border-radius:9px;color:var(--plate);background:var(--ink);box-shadow:0 12px 70px #0009}
+#worldMap[open]{display:flex}
+#worldMap::backdrop{background:#0b0f18c9;backdrop-filter:blur(6px)}
+#overview{display:block;width:var(--edge);height:var(--edge);flex:none}
+#worldMap section{display:flex;flex-direction:column;justify-content:space-between;width:var(--side);padding:clamp(16px,2.1vw,32px);background:linear-gradient(112deg,#ffffff06,transparent 58%)}
+.mapTitle p{display:flex;align-items:center;gap:8px;color:#d4d7dd;font:700 11px/1.2 Arial,sans-serif;letter-spacing:1.6px;text-transform:uppercase}
+.mapTitle p:before{content:"";width:4px;height:12px;border-inline:3px solid #ff3941}
+#mapTitle{font:italic 800 clamp(32px,3.8vw,54px)/1.08 "Barlow Condensed","Arial Narrow",Arial,sans-serif;margin:8px 0 0;letter-spacing:-.03em}
+.mapLegend{display:grid;gap:clamp(12px,3.2vh,32px);font-size:clamp(17px,1.55vw,21px)}
+.mapLegend ul{display:grid;gap:clamp(6px,1.5vh,16px);border-top:1px solid #fff3;padding-top:clamp(12px,3.2vh,32px)}
+.mapLegend li{display:flex;align-items:center;gap:10px;line-height:1.1}
+.mapLegend b{margin-left:auto;color:#d4d7dd;font-weight:600}
+.mapLegend i{width:24px;flex-shrink:0;display:grid;place-items:center}
+.mapLegend i:before{display:block;content:""}
+.here:before{width:18px;height:21px;clip-path:polygon(50% 0,100% 100%,50% 77%,0 100%);background:#ff353c;transform:rotate(var(--bearing))}
+.bellMark:before{width:11px;height:11px;border:2px solid #fff6cf;border-radius:50%;background:#ffb614}
+.rampMark:before{width:14px;height:14px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#e4282f}
+.route:before{height:5px;width:100%;border-radius:1px;background:white;transform:skewX(-23deg)}
+.gravel:before{background:#e6cf9f}.dirt:before{background:#b98450}
+#closeMap{background:var(--red);font-weight:700;font-size:clamp(17px,1.65vw,22px);min-height:48px;color:white}
+#closeMap kbd{font:inherit;background:white;color:var(--ink);border-radius:3px;padding:0 6px;margin-right:5px}
+#closeMap:focus-visible{outline:2px solid white;outline-offset:3px}
+#closeMap:hover{background:#e31b23}
+@media (max-height:560px) and (orientation:landscape){
+ #worldMap{--edge:min(calc(100dvh - 16px),calc(100vw - var(--side) - 16px))}
+ #worldMap section{padding:12px 16px}#mapTitle{font-size:30px;margin-top:3px}
+ .mapLegend{font-size:16px;gap:8px}.mapLegend ul{gap:4px;padding-top:8px}
+ #closeMap{min-height:40px}
+}
+@media (orientation:portrait){
+ #worldMap{--edge:min(calc(100vw - 20px),calc(100dvh - 214px))}
+ #worldMap[open]{flex-direction:column}
+ #worldMap section{width:var(--edge);padding:12px 14px;gap:10px}
+ .mapTitle{display:flex;align-items:center;justify-content:space-between;flex-direction:row-reverse}
+ #mapTitle{font-size:28px;margin:0}.mapTitle p{font-size:10px;letter-spacing:1px}
+ .mapLegend{grid-template-columns:1.25fr 1fr;font-size:15px;gap:15px}.mapLegend ul{gap:6px;padding-top:8px}
+ .mapLegend li{gap:6px}.mapLegend i{width:18px}
+ #closeMap{min-height:40px}
+}
+@media (max-width:560px) and (orientation:landscape){
+ #worldMap{--side:185px}#worldMap section{padding:9px 12px}.mapLegend li{gap:6px}
+}
+@media (max-height:300px) and (orientation:landscape){
+ .mapLegend ul+ul{display:none}.mapTitle p{display:none}
+}
+@media (pointer:coarse){#closeMap kbd{display:none}}
 #ridePause{border:none;border-top:6px solid var(--red);background:var(--plate);color:var(--ink);border-radius:8px;padding:24px;width:min(385px,92vw);text-align:center;box-shadow:0 14px 54px #0005}
 #ridePause::backdrop{background:#0b0e178c}
 #ridePause h2{margin-bottom:20px;font:italic 800 36px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif}
@@ -150,15 +196,34 @@ body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:
 #help .tricks{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
 @media(max-height:850px){#help{font-size:16px;line-height:1.16;padding:10px 16px}#help table{border-spacing:0 3px}}
 .tc{display:none}.tc button{background:#f6f5f1cc;border-radius:50%;width:66px;height:66px;font-weight:700;font-size:17px;line-height:1;box-shadow:inset 0 0 0 2px #14161b55;touch-action:none}.tc button.dn{background:var(--red);color:#fff}
-@media(pointer:coarse){.tc{display:flex}#sp{left:50%;right:auto;bottom:10px;transform:translateX(-50%);width:150px;padding:5px 12px 8px}#kmh{font-size:46px}#gear{font-size:32px}#map{width:96px;height:96px;left:14px;top:66px;bottom:auto}#combo{bottom:108px;width:60vw}#combo div{font-size:38px}#combo p{font-size:18px}#tl{left:14px;bottom:18px;gap:10px}#tl button{width:76px;height:76px;font-size:36px}#tr{right:12px;bottom:16px;display:grid;grid-template-columns:repeat(3,auto);gap:8px}#help{display:none!important}#hb,#cam{display:none}#top p{padding:4px 9px}#bal{top:17%}}
+@media(pointer:coarse){.tc{display:flex}#sp{left:50%;right:auto;bottom:10px;transform:translateX(-50%);width:150px;padding:5px 12px 8px}#kmh{font-size:46px}#gear{font-size:32px}#map{width:96px;height:96px;left:14px;top:66px;bottom:auto}#combo{bottom:108px;width:60vw}#combo div{font-size:38px}#combo p{font-size:18px}#tl{left:14px;bottom:18px;gap:10px}#tl button{width:76px;height:76px;font-size:36px}#tr{right:12px;bottom:16px;display:grid;grid-template-columns:repeat(3,auto);gap:8px}#help{display:none!important}#hb{display:none}#top p{padding:4px 9px}#bal{top:17%}}
 @media(max-width:819px){#top{top:68px}#help{top:114px;max-height:calc(100vh - 128px)}}
 @media(max-width:819px) and (pointer:coarse){#map{top:116px}}
 @media(pointer:coarse) and (orientation:portrait){#sp{bottom:auto;top:116px;left:auto;right:14px;transform:none}#toast{top:230px}#combo{bottom:220px;width:92vw}#tl{gap:6px}#tl button{width:62px;height:62px}#tr button{width:60px;height:60px;font-size:16px}}
 @media(max-width:760px) and (pointer:fine){#map{width:120px;height:120px}#combo{bottom:150px;width:92vw}#combo div{font-size:40px}}
 </style>
 <div class="hud" id="top"><p>Punkte <b id="pts">0</b></p><p>Credits <b id="coins">0</b><span id="cplus"></span></p><p>Glocken <b id="bells">0</b></p></div>
-<div class="hud" id="tools"><button id="mouseLock" hidden>Shiftlock (L)</button><button id="hb">Steuerung</button><button id="cam">Kamera</button><button id="snd">Ton aus</button><button id="rst">Aufstellen</button><button id="menu">Garage</button></div>
-<div class="hud" id="mouseHint"><span><kbd>L</kbd>Maus lösen</span><span><kbd>H</kbd>Hilfe</span><span><kbd>P</kbd>Garage</span></div>
+<div class="hud" id="tools"><button id="mouseLock" hidden>Shiftlock (L)</button><button id="hb">Steuerung</button><button id="openMap" aria-haspopup="dialog" aria-controls="worldMap">Karte</button><button id="snd">Ton aus</button><button id="rst">Aufstellen</button><button id="menu">Garage</button></div>
+<div class="hud" id="mouseHint"><span><kbd>M</kbd>Karte</span><span><kbd>L</kbd>Maus lösen</span><span><kbd>H</kbd>Hilfe</span><span><kbd>P</kbd>Garage</span></div>
+<dialog id="worldMap" aria-labelledby="mapTitle">
+  <canvas id="overview" width="1225" height="1225" aria-label="Gesamtes Spielgebiet mit deinem Standort, Strecken und noch offenen Kuhglocken"></canvas>
+  <section>
+    <div class="mapTitle"><p>Fahrt pausiert</p><h2 id="mapTitle">Weltkarte</h2></div>
+    <div class="mapLegend">
+      <ul>
+        <li><i class="here"></i>Du<b id="heading" aria-label="Fahrtrichtung"></b></li>
+        <li><i class="bellMark"></i>Glocken übrig<b id="remaining"></b></li>
+        <li><i class="rampMark"></i>Rampe</li>
+      </ul>
+      <ul>
+        <li><i class="route"></i>Asphalt</li>
+        <li><i class="route gravel"></i>Schotter</li>
+        <li><i class="route dirt"></i>Erde</li>
+      </ul>
+    </div>
+    <button id="closeMap" autofocus><kbd>M</kbd> Weiterfahren</button>
+  </section>
+</dialog>
 <dialog id="ridePause" aria-labelledby="pauseTitle">
   <h2 id="pauseTitle">Fahrt pausiert</h2>
   <div><button id="continueRide" autofocus>Weiterfahren</button><button id="pauseGarage">Garage</button></div>
@@ -180,8 +245,9 @@ body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:
 <tr><td>Pfeil rauf</td><td>Nach vorn lehnen, mit S ein Stoppie</td></tr>
 <tr><td>Leertaste</td><td>Hinterbremse halten zum Absetzen oder Driften. In der Luft mit A / D drehen.</td></tr>
 <tr><td>E, Q, F, X</td><td>Superman, No Hander, Heel Clicker, Nac Nac (in der Luft halten, vorm Landen loslassen)</td></tr>
-<tr><td>L</td><td>Shiftlock ein oder aus. Bewege die Maus zum Umschauen.</td></tr>
-<tr><td>R, C, M, P</td><td>Aufstellen, Kamera, Ton, Garage</td></tr></tbody></table></div>
+<tr><td>M</td><td>Weltkarte öffnen und wieder schließen. Die Fahrt pausiert.</td></tr>
+<tr><td>L</td><td>Shiftlock ein oder aus. Die Fahrkamera bleibt fest hinter dem Bike.</td></tr>
+<tr><td>R, T, P</td><td>Aufstellen, Ton, Garage</td></tr></tbody></table></div>
 <div class="hud tc" id="tl"><button data-t="l" aria-label="Links">‹</button><button data-t="r" aria-label="Rechts">›</button></div>
 <div class="hud tc" id="tr"><button data-t="trick">Trick</button><button data-t="fw">Vor</button><button data-t="back">Wheelie</button><button data-t="rear">Drift</button><button data-t="br">Bremse</button><button data-t="gas">Gas</button></div>
 <script src="daten.js"></script>

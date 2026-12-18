@@ -1,7 +1,8 @@
 // Mausbindung nur während der Fahrt. Windows- und Browserkurzbefehle bleiben frei.
-export function setupRideFocus({ riding, clearInput, turn, sound, garage, toast }) {
+export function setupRideFocus({ riding, clearInput, drawOverview, sound, garage, toast }) {
   const canvas = document.getElementById('c');
   const pause = document.getElementById('ridePause');
+  const map = document.getElementById('worldMap');
   const button = document.getElementById('mouseLock');
   const available = !!canvas.requestPointerLock && !matchMedia('(pointer:coarse)').matches;
   const locked = () => document.pointerLockElement === canvas;
@@ -42,10 +43,6 @@ export function setupRideFocus({ riding, clearInput, turn, sound, garage, toast 
     pending = false;
     if (locked() && (!wanted || !driving())) return release();
     document.body.classList.toggle('mouseLocked', locked());
-    if (!locked()) turn(0, true);
-  });
-  document.addEventListener('mousemove', e => {
-    if (driving() && locked() && e.movementX) turn(e.movementX);
   });
   document.addEventListener('contextmenu', e => {
     if (riding() || e.target === canvas) e.preventDefault();
@@ -54,9 +51,29 @@ export function setupRideFocus({ riding, clearInput, turn, sound, garage, toast 
     if (e.button === 2 && riding()) e.preventDefault();
   });
 
+  // Während der Kartenpause bleiben die aktuelle Fahrposition und die
+  // Mausbindung erhalten. Keyup bleibt aktiv, damit keine Taste hängen bleibt.
+  function showMap() {
+    if (!driving() || map.open) return;
+    map.showModal();
+    drawOverview();
+    sound.ac?.suspend().catch(() => {});
+  }
+  function hideMap() {
+    if (!map.open) return;
+    map.close();
+    canvas.focus({preventScroll: true});
+    sound.ac?.resume().catch(() => {});
+  }
+  document.getElementById('openMap').onclick = showMap;
+  document.getElementById('closeMap').onclick = hideMap;
+  map.addEventListener('cancel', e => { e.preventDefault(); hideMap(); });
+  window.addEventListener('resize', () => { if (map.open) drawOverview(); });
+
   function pauseRide() {
     clearInput();
     if (!driving()) return;
+    if (map.open) map.close();
     pause.showModal();
     release();
     sound.ac?.suspend().catch(() => {});
@@ -79,14 +96,14 @@ export function setupRideFocus({ riding, clearInput, turn, sound, garage, toast 
   pause.addEventListener('cancel', e => { e.preventDefault(); garage(); });
 
   return {
-    get paused() { return pause.open; },
-    get locked() { return locked(); },
+    get paused() { return pause.open || map.open; },
     start() {
       canvas.focus({preventScroll: true});
       if (navigator.userActivation?.isActive !== false) lock();
     },
     stop() {
       unlock();
+      hideMap();
       closePause();
       clearInput();
     },
@@ -97,6 +114,16 @@ export function setupRideFocus({ riding, clearInput, turn, sound, garage, toast 
         return true;
       }
       if (e.altKey || e.ctrlKey || e.metaKey) return false;
+      if (e.code === 'KeyM') {
+        e.preventDefault();
+        if (!e.repeat) map.open ? hideMap() : showMap();
+        return true;
+      }
+      if (map.open) {
+        if (e.code === 'KeyP' && !e.repeat) garage();
+        if (e.code === 'Tab' || e.code === 'Space') e.preventDefault();
+        return true;
+      }
       if (e.code === 'Tab') {
         e.preventDefault();
         return true;

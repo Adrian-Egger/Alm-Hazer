@@ -2,7 +2,7 @@
 
 Mit `node offline.mjs --single` entsteht zusätzlich die eigenständig spielbare Datei `Alm-Hazer-Wheelies.html` im übergeordneten Ordner.
 
-Die manuelle Wheelie-Balance und die Gelenkbewegungen des Fahrers stehen in `src/bike.js`. Die Physik und die Anzeige verwenden denselben Kipppunkt `TIPPING_ANGLE`. In `src/wheelie.js` speichert `selected` die gewählte Sitzbankpose. `key` ist nur während eines Wheelies aktiv. Eine erneute Betätigung derselben Taste löscht die Auswahl. Die Sprungtricks bleiben unabhängig. `src/main.js` verarbeitet die Tasten und wertet die Combo aus. `src/ride-focus.js` verwaltet Pointer Lock und die Pause beim Fensterwechsel. `npm test` prüft Wheelies mit und ohne Korrekturen, Tricks, Fahrwerte und Tuning.
+Die manuelle Wheelie-Balance und die Gelenkbewegungen des Fahrers stehen in `src/bike.js`. Die Physik und die Anzeige verwenden denselben Kipppunkt `TIPPING_ANGLE`. In `src/wheelie.js` speichert `selected` die gewählte Sitzbankpose. `key` ist nur während eines Wheelies aktiv. Eine erneute Betätigung derselben Taste löscht die Auswahl. Die Sprungtricks bleiben unabhängig. `src/main.js` verarbeitet die Tasten und wertet die Combo aus. `src/ride-focus.js` verwaltet Pointer Lock, die Kartenpause und die Pause beim Fensterwechsel. `src/world-map.js` zeichnet die Gesamtansicht aus der Gelände- und Straßenkarte der Minikarte. Die feste Fahrkamera in `src/main.js` folgt der Ausrichtung des Motorrads. Die drehbare Ansicht bleibt auf Garage und Werkstatt beschränkt. `npm test` prüft Wheelies mit und ohne Korrekturen, Tricks, Fahrwerte und Tuning.
 
 Das rote Hexagon Angel Eye wird beim Laden der 555 von `src/angel-eye.js` an der Lenkgruppe ergänzt. Die GLB- und Blender-Dateien enthalten weiterhin das ursprüngliche Modell.
 

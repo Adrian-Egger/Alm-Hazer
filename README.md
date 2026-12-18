@@ -11,9 +11,15 @@ Die Garage enthält **20 fahrbare Varianten**. Wähle zuerst das Motorrad und da
 
 Keine Installation nötig. Alle Dateien müssen im selben Ordner bleiben.
 
+## Fahrkamera und Weltkarte
+
+Die Kamera folgt dem Bike in festem Abstand von hinten. Sie bleibt auch bei Wheelies, Sprüngen und mit gelöster Maus in dieser Ansicht. In der Garage und in der Werkstatt kannst du die Ansicht mit der Maus drehen.
+
+Drücke **M** oder wähle **Karte**, um das gesamte Spielgebiet zu sehen. Der rote Pfeil zeigt deinen Standort und die Fahrtrichtung. Norden ist oben. Gelbe Punkte markieren die noch offenen Kuhglocken. Solange die Karte offen ist, pausieren Fahrt und Ton. Mit **M** oder **Weiterfahren** geht es an derselben Stelle weiter. **T** schaltet den Ton ein oder aus.
+
 ## Maus und Shiftlock
 
-Auf dem PC bindet das Spiel die Maus beim Losfahren an die Spielansicht. Bewege sie seitlich zum Umschauen. Mit **L** schaltest du den Shiftlock aus und wieder ein. Wenn der Browser die Maus beim Start freigibt, kannst du auch auf **Shiftlock (L)** klicken. Mit **P** kommst du direkt zur Garage.
+Auf dem PC bindet das Spiel die Maus beim Losfahren an die Spielansicht. Mit **L** schaltest du den Shiftlock aus und wieder ein. Wenn der Browser die Maus beim Start freigibt, kannst du auch auf **Shiftlock (L)** klicken. Mit **P** kommst du direkt zur Garage.
 
 Während der Fahrt öffnet ein Rechtsklick kein Menü. **Tab** und **Shift + Tab** wechseln den Fokus nicht. **Alt + Tab** funktioniert wie gewohnt. Beim Fensterwechsel pausieren Fahrt und Ton. Klicke nach deiner Rückkehr auf **Weiterfahren**.
 

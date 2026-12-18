@@ -13,8 +13,15 @@ Fahren
 W gibt Gas, A und D lenken. S bremst vorne, die Leertaste hinten.
 Mit P kommst du direkt zur Garage.
 
+Fahrkamera und Karte
+Die Kamera bleibt fest hinter dem Bike. In der Garage kannst du die Ansicht drehen.
+Drücke M für die ganze Karte. Der rote Pfeil zeigt, wo du bist und wohin du fährst.
+Gelbe Punkte zeigen die übrigen Kuhglocken. Norden ist oben.
+Auf der Karte pausiert das Spiel. Drücke M erneut oder wähle „Weiterfahren“.
+Mit T schaltest du den Ton aus und ein.
+
 Shiftlock
-Beim Losfahren wird die Maus im Spiel gehalten. Bewege sie seitlich zum Umschauen.
+Beim Losfahren wird die Maus im Spiel gehalten.
 Mit L schaltest du den Shiftlock aus und ein. Esc gibt die Maus frei.
 Rechtsklick und Tab stören die Fahrt nicht. Alt + Tab wechselt das Fenster.
 Das Spiel pausiert dabei. Klicke danach auf „Weiterfahren“.
