@@ -11,6 +11,12 @@ const locations = [
   ['Steinbruch', BRUCH.x, BRUCH.z, 756, -640],
   ['Oberkrach', 840, 75, 809, 488],
   ['Tunnel', 620, 160, 495, -115],
+  ['Westtal', -1450, 120, -2100, 120],
+  ['Hochalm West', -1560, -1125, -1050, -1350],
+  ['Wildsee', -1665, 578, -1700, 1000],
+  ['Südtal', 250, 1500, 250, 2200],
+  ['Hochalm Süd', 1485, 1520, 1700, 1950],
+  ['Südsee', -122, 1862, -700, 2050],
 ];
 
 export function drawWorldMap(canvas, terrain, bike, bells) {

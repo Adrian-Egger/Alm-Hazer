@@ -13,15 +13,26 @@ function noise(x, y) {
 }
 export function fbm(x, y, o = 4) { let s = 0, a = .5, n = 0; for (let i = 0; i < o; i++) { s += a * noise(x, y); n += a; a *= .5; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; } return s / n; }
 
-export const SIZE = 2450, N = 700, CELL = SIZE / N, HALF = SIZE / 2, WATER = -2.2;
+export const SIZE = 4900, N = 1400, CELL = SIZE / N, HALF = SIZE / 2, WATER = -2.2;
 export const PARK = { x: -165, z: 222, w: 120, d: 84 };
 export const KART = { x: 126, z: 233, w: 146, d: 134 };
 const LAKE = { x: 325, z: 190, r: 78 };
+// zwei grosse neue Taeler hinter den Bergen: Westtal und Suedtal
+export const WEST = { x: -1450, z: 120, r: 560, h: 14, ax: 0, az: -1 }, SUED = { x: 250, z: 1500, r: 520, h: 10, ax: 1, az: 0 };
+// Bergseen am Ende der Baeche
+export const LAKES = [{ x: -1665, z: 578, r: 64 }, { x: -122, z: 1862, r: 58 }];
+const RIVERS = [
+  { id: 'wildbach', w: 9, lake: 0, p: [[-1250, -1210], [-1262, -1030], [-1285, -850], [-1305, -670], [-1345, -515], [-1405, -390], [-1470, -285], [-1515, -175], [-1560, -60], [-1590, 60], [-1615, 180], [-1640, 300], [-1662, 420], [-1668, 530]] },
+  { id: 'suedbach', w: 9, lake: 1, p: [[1580, 1228], [1390, 1240], [1200, 1255], [1020, 1268], [860, 1285], [720, 1310], [600, 1345], [490, 1400], [390, 1460], [300, 1530], [200, 1600], [100, 1660], [10, 1730], [-70, 1800], [-112, 1850]] },
+];
 // Osttal hinter dem Tunnel, Flugplatz im Sueden, Steinbruch mit Stufen
 export const OST = { x: 885, z: 45, r: 285, h: 25 }, BRUCH = { x: 905, z: -32, w: 190, d: 124, t: 10.5 }, FELD = { x: 0, z: 458, w: 590, d: 62 }, LAKE2 = { x: 985, z: 128, r: 46, y: 18.6 };
 const bruchD = (x, z) => Math.max(Math.abs(x - BRUCH.x) - BRUCH.w / 2, Math.abs(z - BRUCH.z) - BRUCH.d / 2) + (fbm(x / 26 + 4, z / 26, 2) - .5) * 13;
 export const inBruch = (x, z) => Math.abs(x - BRUCH.x) < 110 && Math.abs(z - BRUCH.z) < 76 && bruchD(x, z) < 3;
 
+// Passsaettel: breite Mulden durch die Berge, in denen die Hoehenstrassen ueber die Gipfel fuehren
+const SATTEL = [[[[-1600, -1080], [-1380, -1060], [-1150, -980], [-920, -860], [-720, -700], [-560, -520], [-460, -300], [-410, -140], [-385, -40]], 125, 98, 20], [[[1470, 1470], [1560, 1420], [1640, 1300], [1660, 1120], [1600, 900], [1500, 700], [1380, 500], [1250, 320], [1140, 170], [1072, 60]], 135, 108, 25], [[[-1220, 380], [-1080, 520], [-900, 700], [-700, 880], [-500, 1060], [-300, 1220], [-160, 1330], [-100, 1380]], 75, 11, 10]].map(([p, h, a, b]) => ({ p, h, a, b, L: p.reduce((l, q, i) => i ? l + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0, 0), x0: Math.min(...p.map(a => a[0])) - 300, x1: Math.max(...p.map(a => a[0])) + 300, z0: Math.min(...p.map(a => a[1])) - 300, z1: Math.max(...p.map(a => a[1])) + 300 }));
+function lineD(x, z, p) { let b = 1e9, s = 0, l = 0; for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], ex = bx - ax, ez = bz - az, e = Math.hypot(ex, ez), t = clamp(((x - ax) * ex + (z - az) * ez) / (e * e), 0, 1), d = Math.hypot(x - ax - ex * t, z - az - ez * t); if (d < b) { b = d; s = l + t * e; } l += e; } return [b, s]; }
 function baseH(x, z) {
   const r = Math.hypot(x, z);
   let h = (fbm(x / 150, z / 150, 3) - .5) * 13 + 3;
@@ -29,7 +40,12 @@ function baseH(x, z) {
   h += m + (fbm(x / 70 + 40, z / 70, 3) - .5) * m * .22;
   const rim = sstep(470, 690, r + (fbm(x / 120 + 9, z / 120, 2) - .5) * 120);
   const ro = Math.hypot((x - OST.x) / 1.02, (z - OST.z) / 1.0) + (fbm(x / 110 + 21, z / 110 + 5, 2) - .5) * 90, o = 1 - sstep(OST.r * .92, OST.r * 1.30, ro);
-  h += rim * (95 + fbm(x / 95 + 3, z / 95, 4) * 175) * (1 - o); if (o > 0) h = lerp(h, OST.h + (fbm(x / 130 + 7, z / 130 + 3, 3) - .5) * 15, o);
+  // Westtal und Suedtal: auf einer Seite steigt ein breiter, sanfter Almhang bis aufs Hochplateau
+  const lobe = V => { const dx = x - V.x, dz = z - V.z, d = Math.hypot(dx, dz), k = sstep(.5, .88, (dx * V.ax + dz * V.az) / (d || 1)); return [1 - sstep(V.r * .92, V.r * (1.3 + 1.15 * k), d + (fbm(x / 110 + V.r, z / 110 - 5, 2) - .5) * 90 * (1 - k * .6)), k * (1 - sstep(V.r * 2.3, V.r * 2.9, d))]; };
+  const [ow, kw] = lobe(WEST), [os, ks] = lobe(SUED), rh = lerp(95 + fbm(x / 95 + 3, z / 95, 4) * 175, 112 + (fbm(x / 320 + 6, z / 320 + 2, 2) - .5) * 40, Math.max(kw, ks));
+  h += rim * rh * (1 - Math.max(o, ow, os)); if (o > 0) h = lerp(h, OST.h + (fbm(x / 130 + 7, z / 130 + 3, 3) - .5) * 15, o);
+  if (ow > 0) h = lerp(h, WEST.h + (fbm(x / 160 + 2, z / 160 + 9, 3) - .5) * 34, ow); if (os > 0) h = lerp(h, SUED.h + (fbm(x / 180 + 5, z / 180 + 1, 3) - .5) * 22, os);
+  for (const S of SATTEL) { if (x < S.x0 || x > S.x1 || z < S.z0 || z > S.z1) continue; const [d, sl] = lineD(x, z, S.p), m = 1 - sstep(70, 250, d + (fbm(x / 90 + 1, z / 90 + 7, 2) - .5) * 70); if (m > 0) h = lerp(h, Math.min(h, S.h + (fbm(x / 200 + 4, z / 200, 2) - .5) * 26, S.a + 6 + sl * .1, S.b + 6 + (S.L - sl) * .1), m); }
   if (o > .5) { const d2 = Math.hypot(x - LAKE2.x, (z - LAKE2.z) / 1.1) + (fbm(x / 30, z / 30 + 8, 2) - .5) * 16; h = lerp(LAKE2.y - 6, h, sstep(LAKE2.r * .55, LAKE2.r * 1.3, d2)); }
   const dl = Math.hypot((x - LAKE.x) / 1.15, z - LAKE.z) + (fbm(x / 40, z / 40, 2) - .5) * 26;
   h = lerp(-8, h, sstep(LAKE.r * .55, LAKE.r * 1.25, dl));
@@ -56,6 +72,21 @@ const ROADS = [
   { id: 'bruchzu', w: 5.4, type: 'gravel', p: [[960, -122], [955, -94], [928, -62], [890, -44], [856, -26]] },
   { id: 'feldzu', w: 6, type: 'asphalt', p: [[0, 370], [4, 402], [0, 446]] },
   { id: 'feld', w: 24, type: 'asphalt', lin: true, cw: 34, name: 'Flugplatz', p: [[-275, 458], [0, 458], [275, 458]] },
+  // Westtal: Passstrasse mit Tunnels ueber die Berge, Ring ums Tal, Schotter quer durch
+  { id: 'westpass', w: 7.4, type: 'asphalt', sm: 40, mx: .2, cap: .12, tun: 1, p: [[-330, 250], [-420, 300], [-540, 330], [-680, 320], [-820, 280], [-960, 230], [-1082, 152]] },
+  { id: 'westring', w: 7.6, closed: true, type: 'asphalt', name: 'Westtal', p: [[-1080, 150], [-1120, -80], [-1260, -200], [-1450, -230], [-1640, -180], [-1780, -40], [-1810, 150], [-1740, 330], [-1580, 430], [-1400, 440], [-1220, 380], [-1110, 280]] },
+  { id: 'westschotter', w: 5, type: 'gravel', p: [[-1260, -200], [-1330, -60], [-1420, 60], [-1470, 200], [-1540, 330], [-1580, 430]] },
+  // Suedtal: zweite Passstrasse, Ring und eine lange Gerade fuer Topspeed
+  { id: 'suedpass', w: 7.4, type: 'asphalt', sm: 40, mx: .2, cap: .12, tun: 1, p: [[320, 320], [360, 420], [380, 560], [350, 720], [300, 880], [262, 1010], [251, 1128]] },
+  { id: 'suedring', w: 7.6, closed: true, type: 'asphalt', name: 'Südtal', p: [[250, 1130], [480, 1200], [600, 1380], [590, 1600], [450, 1790], [250, 1850], [40, 1780], [-90, 1600], [-100, 1380], [20, 1200]] },
+  { id: 'suedgerade', w: 10, type: 'asphalt', lin: true, p: [[20, 1200], [450, 1790]] },
+  // Bergstrassen: Serpentinen den Almhang hinauf zu den Hochalmen
+  { id: 'westberg', w: 6.4, type: 'asphalt', sm: 14, cap: .12, dead: true, p: [[-1640, -180], [-1645, -300], [-1610, -400], [-1520, -450], [-1490, -470], [-1488, -495], [-1510, -512], [-1760, -610], [-1790, -628], [-1792, -655], [-1768, -672], [-1520, -775], [-1492, -795], [-1490, -820], [-1512, -837], [-1760, -940], [-1790, -958], [-1792, -985], [-1768, -1002], [-1600, -1080], [-1560, -1125]] },
+  { id: 'suedberg', w: 6.4, type: 'asphalt', sm: 14, cap: .12, dead: true, p: [[597, 1490], [700, 1495], [800, 1505], [850, 1530], [880, 1620], [905, 1650], [930, 1652], [948, 1630], [1040, 1390], [1060, 1360], [1085, 1355], [1105, 1375], [1200, 1620], [1220, 1650], [1245, 1652], [1265, 1630], [1360, 1390], [1380, 1360], [1405, 1355], [1425, 1375], [1470, 1470], [1485, 1520]] },
+  // Hoehenstrassen ueber die Berge: verbinden alle Taeler, mit Tunnels durch die Gipfel
+  { id: 'hoehwest', w: 6.8, type: 'asphalt', sm: 40, mx: .2, cap: .12, tun: 1, p: SATTEL[0].p },
+  { id: 'hoehsued', w: 6.8, type: 'asphalt', sm: 40, mx: .2, cap: .12, tun: 1, p: SATTEL[1].p },
+  { id: 'panorama', w: 6.8, type: 'asphalt', sm: 40, mx: .2, cap: .12, tun: 1, p: SATTEL[2].p },
   { id: 'wald', w: 3.6, type: 'gravel', p: [[-395, 60], [-438, 78], [-462, 20], [-440, -30], [-470, -86], [-436, -134], [-458, -190], [-408, -222], [-392, -272], [-340, -262], [-310, -210]] },
 ];
 
@@ -63,6 +94,7 @@ const ROADS = [
 const RAMPS = [
   [-205, 238, 90, 'L'], [-140, 206, 270, 'L'], [-178, 252, 90, 'S'], [-135, 245, 270, 'S'],
   [-60, 345, 100, 'S', 1], [-262, -95, 10, 'L'], [-268, 240, 150, 'L'], [-20, -300, 170, 'L'], [60, -205, 180, 'S'], [-285, 180, 60, 'L'], [270, -20, 160, 'S'], [270, 35, 270, 'L'],
+  [-1500, 0, 90, 'XL'], [-1650, 100, 0, 'XL'], [-1380, 250, 200, 'L'], [-1300, 160, 300, 'L'], [150, 1450, 90, 'XL'], [380, 1550, 250, 'L'],
   [868, -60, 90, 'XL'], [940, -4, 270, 'XL'], [905, 12, 90, 'L'], [846, -16, 100, 'L'], [972, -42, 180, 'S'], [760, 20, 350, 'L'],
 ];
 export const RAMP = { S: { L: 4.5, W: 3.4, H: 1.15 }, L: { L: 8, W: 4.4, H: 2.5 }, XL: { L: 12, W: 6.6, H: 3.75 } };
@@ -81,7 +113,7 @@ export class World {
     this.roads = []; for (const r of ROADS) this.roads.push({ ...r, ...spline(this.square(r), r.closed, r.step) }); this.joins();
     this.hashGrid = new Map();
     this.kartH = baseH(KART.x, KART.z) * .4 + 2.2; this.parkH = baseH(PARK.x, PARK.z) * .5 + 1.5; this.feldH = 4.6; this.bruchH = OST.h - BRUCH.t;
-    this.profile(); this.carve(); this.under(); this.index();
+    this.profile(); this.carve(); this.under(); this.index(); this.water();
     this.ramps = RAMPS.map(([x, z, deg, t, road]) => {
       const yaw = -deg * Math.PI / 180, R = RAMP[t], fx = -Math.sin(yaw), fz = -Math.cos(yaw);
       const a = this.ground(x - fx * R.L / 2, z - fz * R.L / 2, true).h, b = this.ground(x + fx * R.L / 2, z + fz * R.L / 2, true).h;
@@ -91,7 +123,7 @@ export class World {
   }
   // neue Strassen setzen genau rechtwinklig an der bestehenden an
   square(r) {
-    if (!['tunnel', 'hoch', 'dorf', 'bruchzu', 'feldzu', 'wald'].includes(r.id)) return r.p; let p = r.p.map(a => [...a]);
+    if (!['tunnel', 'hoch', 'dorf', 'bruchzu', 'feldzu', 'wald', 'westpass', 'suedpass', 'westschotter', 'westberg', 'suedberg', 'hoehwest', 'hoehsued', 'panorama'].includes(r.id)) return r.p; let p = r.p.map(a => [...a]);
     for (const e of [0, 1]) { if (e) p.reverse(); const j = this.parent(p[0][0], p[0][1]); if (j) { const { o, i } = j, s = o.s, n = s.length, q = s[i], a = s[(i + n - 1) % n], b = s[(i + 1) % n], l = Math.hypot(b.x - a.x, b.z - a.z); let nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l; let k = 1; while (k < p.length - 2 && Math.hypot(p[k][0] - q.x, p[k][1] - q.z) < 30) k++; if ((p[k][0] - q.x) * nx + (p[k][1] - q.z) * nz < 0) { nx = -nx; nz = -nz; } p = [[q.x, q.z], [q.x + nx * 11, q.z + nz * 11], [q.x + nx * 22, q.z + nz * 22], ...p.slice(k)]; } if (e) p.reverse(); }
     return p;
   }
@@ -132,6 +164,11 @@ export class World {
         for (const o of done) for (const q of o.s) { const d = Math.hypot(q.x - s[e].x, q.z - s[e].z); if (d < best) { best = d; bh = q.h; } }
         if (best < 8) { const k = 3 / r.step, off = bh - h[e]; for (let i = 0; i < n; i++) h[i] += off * (1 - sstep(3 * k, 34 * k, Math.abs(i - e))); }
       }
+      if (r.cap) { // Steigung ueber die ganze Strasse begrenzen, die Enden an den Kreuzungen bleiben fest
+        const m = r.cap * r.step, h0 = h[0], h1 = h[n - 1]; for (let i = 0; i < n; i++) { h[i] = clamp(h[i], h0 - m * i, h0 + m * i); if (!r.dead) h[i] = clamp(h[i], h1 - m * (n - 1 - i), h1 + m * (n - 1 - i)); }
+        for (let k = 0; k < 3; k++) { for (let i = 1; i < n; i++) h[i] = clamp(h[i], h[i - 1] - m, h[i - 1] + m); for (let i = n - 2; i >= 0; i--) h[i] = clamp(h[i], h[i + 1] - m, h[i + 1] + m); }
+        const g = h.slice(); for (let i = 3; i < n - 3; i++) { let q = 0; for (let j = -3; j <= 3; j++) q += g[i + j]; h[i] = q / 7; }
+      }
       s.forEach((q, i) => { q.h = h[i]; const a = s[r.closed ? (i + n - 1) % n : Math.max(0, i - 1)], b = s[r.closed ? (i + 1) % n : Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z); q.dx = (b.x - a.x) / l; q.dz = (b.z - a.z) / l; q.hb = q.h; });
       if (r.tun) { // wo der Berg hoch genug darueber liegt, kommt ein Tunnel
         const de = s.map(q => this.roadH0(q.x, q.z) - q.h); r.tuns = []; for (let i = 0; i < n; i++) if (de[i] > 10) { let j = i; while (j + 1 < n && (de[j + 1] > 8.5 || de[j + 2] > 10)) j++; if ((j - i) * r.step > 24) r.tuns.push([i, j]); i = j; } s.forEach((q, i) => { const t = r.tuns.some(([a, b]) => i >= a - 1 && i <= b + 1); q.cw = t ? 12 : clamp(26 + Math.max(0, de[i]) * .4, 26, 38); q.tu = r.tuns.some(([a, b]) => i >= a && i <= b); });
@@ -170,6 +207,25 @@ export class World {
     for (const r of this.roads) { const s = r.s, n = s.length, e = r.w / 2 + CELL * 1.25; for (let m = 0; m < n; m++) { const q = s[m], a = s[r.closed ? (m + n - 1) % n : Math.max(0, m - 1)], b = s[r.closed ? (m + 1) % n : Math.min(n - 1, m + 1)], g = (b.hb - a.hb) / (2 * r.step); for (let j = Math.ceil((q.z - e + HALF) / CELL); j <= (q.z + e + HALF) / CELL; j++) for (let i = Math.ceil((q.x - e + HALF) / CELL); i <= (q.x + e + HALF) / CELL; i++) { const dx = i * CELL - HALF - q.x, dz = j * CELL - HALF - q.z, al = dx * q.dx + dz * q.dz; if (dx * dx + dz * dz > e * e || Math.abs(al) > r.step + .6) continue; const k = j * M + i, t = q.hb + g * al - .2; if (H[k] > t) H[k] = t; } } }
   }
   under() { const M = N + 1; for (const j of this.J) for (let b = Math.ceil((j.z - 22 + HALF) / CELL); b <= (j.z + 22 + HALF) / CELL; b++) for (let a = Math.ceil((j.x - 22 + HALF) / CELL); a <= (j.x + 22 + HALF) / CELL; a++) { const x = a * CELL - HALF, z = b * CELL - HALF, t = (x - j.x) * j.ux + (z - j.z) * j.uz, o = Math.abs((x - j.x) * j.vx + (z - j.z) * j.vz), n = Math.abs((x - j.q.x) * j.nx + (z - j.q.z) * j.nz); if (t > 0 && t < 22 && o < j.hw + 11 || n < j.o.w / 2 + 4 && o < 18) { const k = b * M + a, m = this.mouthH(j, x, z) - .22; if (this.H[k] > m) this.H[k] = m; else if (o < j.hw + 8 && t < 14) this.H[k] = Math.max(this.H[k], m - .25); } } }
+  water() { // Baeche und Bergseen ins Gelaende graben
+    const M = N + 1, H = this.H, RD = this.RD = new Float32Array(M * M).fill(99), RY = new Float32Array(M * M), RK = new Uint8Array(M * M);
+    this.lakes = LAKES.map(l => { let m = 1e9; for (let a = 0; a < 6.28; a += .08) m = Math.min(m, this.terrain(l.x + Math.cos(a) * l.r * 1.25, l.z + Math.sin(a) * l.r * 1.25)); return { ...l, y: m - .5 }; });
+    this.rivers = RIVERS.map(r => {
+      const lk = this.lakes[r.lake], sp = spline(r.p, false, 4); let s = sp.s; const cut = s.findIndex(q => Math.hypot(q.x - lk.x, q.z - lk.z) < lk.r * .82); if (cut > 0) s = s.slice(0, cut + 1); const n = s.length;
+      s.forEach((q, i) => { const a = s[Math.max(0, i - 1)], b = s[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z); q.dx = (b.x - a.x) / l; q.dz = (b.z - a.z) / l; });
+      // Wasserspiegel: immer bergab, unter beiden Ufern und unter jeder Bruecke
+      let y = 1e9; for (const q of s) { let m = 1e9; for (const o of [-1, -.5, 0, .5, 1]) { const x = q.x - q.dz * o * (r.w / 2 + 2), z = q.z + q.dx * o * (r.w / 2 + 2), g = this.ground(x, z, true); m = Math.min(m, this.terrain(x, z) - .5, g.d < 1 ? g.h - 2.1 : 1e9); } y = Math.min(y, m); q.y = Math.max(y, lk.y + .05); }
+      for (let k = 0; k < 2; k++) { const g = s.map(q => q.y); for (let i = 1; i < n - 1; i++) s[i].y = Math.min((g[i - 1] + g[i] + g[i + 1]) / 3, s[i - 1].y); }
+      const R = r.w / 2 + 8; for (const q of s) {
+        const i0 = Math.max(0, Math.ceil((q.x - R + HALF) / CELL)), i1 = Math.min(N, Math.floor((q.x + R + HALF) / CELL)), j0 = Math.max(0, Math.ceil((q.z - R + HALF) / CELL)), j1 = Math.min(N, Math.floor((q.z + R + HALF) / CELL));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * M + i, d = Math.hypot(i * CELL - HALF - q.x, j * CELL - HALF - q.z) - r.w / 2; if (d < RD[k]) { RD[k] = d; RY[k] = q.y; RK[k] = 1; } }
+      }
+      return { ...r, s, step: sp.step };
+    });
+    for (const l of this.lakes) { const R = l.r * 1.5; for (let j = Math.max(0, Math.ceil((l.z - R + HALF) / CELL)); j <= Math.min(N, (l.z + R + HALF) / CELL); j++) for (let i = Math.max(0, Math.ceil((l.x - R + HALF) / CELL)); i <= Math.min(N, (l.x + R + HALF) / CELL); i++) { const x = i * CELL - HALF, z = j * CELL - HALF, k = j * M + i, d = Math.hypot(x - l.x, z - l.z) + (fbm(x / 28 + 3, z / 28, 2) - .5) * 18 - l.r; if (d < RD[k]) { RD[k] = d; RY[k] = l.y; RK[k] = 2; } } }
+    for (let k = 0; k < H.length; k++) { const d = RD[k]; if (d > 8 || this.TU[k]) continue; const t = d < 0 ? RY[k] - (RK[k] === 2 ? .6 + 4.4 * sstep(0, -22, d) : .35 + .45 * sstep(0, -3, d)) : lerp(RY[k] + .3, H[k], sstep(0, 8, d)); if (t < H[k]) H[k] = t; }
+  }
+  rdist(x, z) { const M = N + 1; return this.RD ? this.RD[clamp(Math.round((z + HALF) / CELL), 0, N) * M + clamp(Math.round((x + HALF) / CELL), 0, N)] : 99; }
   index() {
     this.roads.forEach((r, ri) => {
       const n = r.s.length, m = r.closed ? n : n - 1;
@@ -202,6 +258,7 @@ export class World {
     if (Math.abs(x - PARK.x) < PARK.w / 2 && Math.abs(z - PARK.z) < PARK.d / 2) { h = this.parkH; type = 'asphalt'; }
     for (const j of this.J) if (type !== 'asphalt' && j.R) { const k = this.mouth(j, x, z); if (k !== null) { h = this.mouthH(j, x, z); type = 'asphalt'; best = -.1; } }
     if (type === 'grass' && x > 780 && inBruch(x, z)) type = 'gravel';
+    if (type === 'grass' && this.rdist(x, z) < .8) type = 'gravel'; // Bachbett und Seeufer
     let ramp = null;
     if (!noRamp) for (const q of this.ramps) {
       const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > 60) continue;
@@ -211,8 +268,8 @@ export class World {
     return { h, type, ramp, d: best };
   }
   // --- Hindernisse
-  addCircle(x, z, r, h, kind) { const c = { x, z, r, h, kind }; const k = Math.floor((z + HALF) / 12) * 400 + Math.floor((x + HALF) / 12); let l = this.cgrid.get(k); if (!l) this.cgrid.set(k, l = []); l.push(c); return c; }
-  near(x, z, cb) { for (const c of this.movers || []) if (Math.abs(c.x - x) < 3 && Math.abs(c.z - z) < 3) cb(c); const cx = Math.floor((x + HALF) / 12), cz = Math.floor((z + HALF) / 12); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const l = this.cgrid.get((cz + j) * 400 + cx + i); if (l) for (const c of l) cb(c); } }
+  addCircle(x, z, r, h, kind) { const c = { x, z, r, h, kind }; const k = Math.floor((z + HALF) / 12) * 420 + Math.floor((x + HALF) / 12); let l = this.cgrid.get(k); if (!l) this.cgrid.set(k, l = []); l.push(c); return c; }
+  near(x, z, cb) { for (const c of this.movers || []) if (Math.abs(c.x - x) < 3 && Math.abs(c.z - z) < 3) cb(c); const cx = Math.floor((x + HALF) / 12), cz = Math.floor((z + HALF) / 12); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const l = this.cgrid.get((cz + j) * 420 + cx + i); if (l) for (const c of l) cb(c); } }
   addBox(x, z, yaw, hw, hd, top, kind) { this.boxes.push({ x, z, c: Math.cos(yaw), s: Math.sin(yaw), hw, hd, top, kind, r: Math.hypot(hw, hd) }); }
 }
 
@@ -328,7 +385,7 @@ export function buildScene(world, props, scene, q, trees) {
   const tmat = groundMat(low);
   const M = N + 1, H = world.H, T = 50, col = new THREE.Color(), c2 = new THREE.Color();
   const nrm = (i, j) => { const l = H[j * M + Math.max(0, i - 1)], r = H[j * M + Math.min(N, i + 1)], a = H[Math.max(0, j - 1) * M + i], b = H[Math.min(N, j + 1) * M + i]; const v = new THREE.Vector3(l - r, 2 * CELL, a - b); return v.normalize(); };
-  const C = { a: new THREE.Color('#6b8a3d'), b: new THREE.Color('#547433'), c: new THREE.Color('#94a052'), rock: new THREE.Color('#8b8a84'), rock2: new THREE.Color('#6e6c68'), snow: new THREE.Color('#f3f6fa'), dirt: new THREE.Color('#8d7a55'), forest: new THREE.Color('#3f5c2b') };
+  const C = { a: new THREE.Color('#6b8a3d'), b: new THREE.Color('#547433'), c: new THREE.Color('#94a052'), rock: new THREE.Color('#8b8a84'), rock2: new THREE.Color('#6e6c68'), snow: new THREE.Color('#f3f6fa'), dirt: new THREE.Color('#8d7a55'), forest: new THREE.Color('#3f5c2b'), kies: new THREE.Color('#9b9483') };
   world.forest = (x, z) => fbm(x / 90 + 31, z / 90 + 5, 3);
   for (let tj = 0; tj < N / T; tj++) for (let ti = 0; ti < N / T; ti++) {
     const far = (() => { const x = (ti + .5) * T * CELL - HALF, z = (tj + .5) * T * CELL - HALF; for (const r of world.roads) for (let i = 0; i < r.s.length; i += 6) if (Math.abs(r.s[i].x - x) < 235 && Math.abs(r.s[i].z - z) < 235) return false; return true; })(), st_ = far ? 2 : 1;
@@ -342,7 +399,8 @@ export function buildScene(world, props, scene, q, trees) {
       const st = 1 - v.y; col.lerp(c2.copy(C.rock).lerp(C.rock2, q), sstep(.17, .33, st + (q - .5) * .1));
       col.lerp(C.rock, sstep(125, 165, h + q * 30) * .8); col.lerp(C.snow, sstep(165, 200, h + q * 40) * sstep(.55, .3, st));
       if (h < WATER + 1.4) col.lerp(C.dirt, sstep(WATER + 1.4, WATER + .2, h));
-      const d = world.D[gj * M + gi]; mud[k] = Math.max(sstep(3.2, .2, d) * .75, h < WATER + 1.6 ? sstep(WATER + 1.6, WATER + .3, h) : 0, world.forest(x, z) > .58 && h < 130 ? .24 : 0, x > 780 && inBruch(x, z) ? .95 : 0, Math.hypot(x - LAKE2.x, z - LAKE2.z) < LAKE2.r * 1.5 ? sstep(LAKE2.y + 1.5, LAKE2.y + .3, h) : 0);
+      const rd = world.RD[gj * M + gi]; if (rd < 6) col.lerp(C.kies, sstep(6, .5, rd) * .8);
+      const d = world.D[gj * M + gi]; mud[k] = Math.max(sstep(2.5, -1, rd) * .55, sstep(3.2, .2, d) * .75, h < WATER + 1.6 ? sstep(WATER + 1.6, WATER + .3, h) : 0, world.forest(x, z) > .58 && h < 130 ? .24 : 0, x > 780 && inBruch(x, z) ? .95 : 0, Math.hypot(x - LAKE2.x, z - LAKE2.z) < LAKE2.r * 1.5 ? sstep(LAKE2.y + 1.5, LAKE2.y + .3, h) : 0);
       const s = .9 + hash(gi, gj) * .16; cl.set([col.r * s, col.g * s, col.b * s], k * 3);
       if (i < n - 1 && j < n - 1) idx.push(k, k + n, k + 1, k + 1, k + n, k + n + 1);
     }
@@ -350,7 +408,7 @@ export function buildScene(world, props, scene, q, trees) {
     const m = new THREE.Mesh(g, tmat); m.receiveShadow = true; scene.add(m);
   }
   // ferne Berge
-  { const n = 300, rows = 20, p = [], c = [], ix = []; for (let j = 0; j < rows; j++) for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), f = j / (rows - 1), r = 1245 + f * 900, pk = fbm(ca * 5 + 20, sa * 5 + 20, 4), rg = (1 - Math.abs(fbm(ca * r / 130, sa * r / 130, 5) * 2 - 1) * 2); const h = -20 + Math.sin(Math.min(1, f * 1.35) * Math.PI / 2) * (230 + pk * 620) * (f > .8 ? .9 : 1) + rg * 120 * f; p.push(ca * r, h, sa * r); col.copy(C.forest).lerp(C.rock, Math.max(sstep(90, 210, h), sstep(.02, .14, f))).lerp(C.snow, sstep(230, 330, h + rg * 60)); c.push(col.r, col.g, col.b); if (j < rows - 1 && i < n) { const k = j * (n + 1) + i; ix.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); } }
+  { const n = 300, rows = 20, p = [], c = [], ix = []; for (let j = 0; j < rows; j++) for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), f = j / (rows - 1), r = HALF * 1.02 + f * 1300, pk = fbm(ca * 5 + 20, sa * 5 + 20, 4), rg = (1 - Math.abs(fbm(ca * r / 130, sa * r / 130, 5) * 2 - 1) * 2); const h = -20 + Math.sin(Math.min(1, f * 1.35) * Math.PI / 2) * (230 + pk * 620) * (f > .8 ? .9 : 1) + rg * 120 * f; p.push(ca * r, h, sa * r); col.copy(C.forest).lerp(C.rock, Math.max(sstep(90, 210, h), sstep(.02, .14, f))).lerp(C.snow, sstep(230, 330, h + rg * 60)); c.push(col.r, col.g, col.b); if (j < rows - 1 && i < n) { const k = j * (n + 1) + i; ix.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); } }
     let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('mud', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3), 1)); g.setIndex(ix); g.computeVertexNormals(); const N3 = g.attributes.normal; for (let i = 0; i < N3.count; i++) if (N3.getY(i) < 0) N3.setXYZ(i, -N3.getX(i), -N3.getY(i), -N3.getZ(i)); scene.add(new THREE.Mesh(g, groundMat(true, true))); }
 
   // ---- Strassen
@@ -375,6 +433,28 @@ export function buildScene(world, props, scene, q, trees) {
   // ---- Wasser
   up.water = new THREE.Mesh(new THREE.CircleGeometry(120, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#1f5a5e', roughness: .06, metalness: .25, transparent: true, opacity: .9, normalMap: TX.water_n, normalScale: new THREE.Vector2(.16, .16), envMapIntensity: 1.6 })); up.water.position.set(LAKE.x, WATER, LAKE.z); TX.water_n.repeat.set(9, 9); scene.add(up.water); { const l = new THREE.Mesh(new THREE.CircleGeometry(LAKE2.r * 1.7, 40).rotateX(-Math.PI / 2), up.water.material); l.position.set(LAKE2.x, LAKE2.y, LAKE2.z); scene.add(l); }
   buildTunnels(world, scene);
+  // ---- Baeche mit Stromschnellen, Bergseen und Bruecken
+  { const rn = TX.water_n.clone(); rn.wrapS = rn.wrapT = THREE.RepeatWrapping; rn.repeat.set(1, 1); rn.needsUpdate = true; up.riverN = rn;
+    const rm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .07, metalness: .2, transparent: true, opacity: .9, normalMap: rn, normalScale: new THREE.Vector2(.35, .35), envMapIntensity: 1.5, side: THREE.DoubleSide });
+    const p = [], c = [], uv = [], nn = [], ix = [], cA = new THREE.Color('#2a6366'), cF = new THREE.Color('#e6f0f0'), cc = new THREE.Color();
+    for (const rv of world.rivers) { const s = rv.s, n = s.length, b = p.length / 3; let v = 0;
+      for (let i = 0; i < n; i++) { const q = s[i], sl = (s[Math.max(0, i - 1)].y - s[Math.min(n - 1, i + 1)].y) / (2 * rv.step); cc.copy(cA).lerp(cF, sstep(.035, .2, sl) * .85); if (i) v += Math.hypot(q.x - s[i - 1].x, q.z - s[i - 1].z) / 9; const hw = rv.w / 2 + 1.4;
+        for (const o of [-1, 0, 1]) { p.push(q.x - q.dz * o * hw, q.y, q.z + q.dx * o * hw); c.push(cc.r, cc.g, cc.b); uv.push(o * .5 + .5, v); nn.push(0, 1, 0); }
+        if (i < n - 1) for (let k = 0; k < 2; k++) { const a = b + i * 3 + k; ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setIndex(ix);
+    const me = new THREE.Mesh(g, rm); me.receiveShadow = true; scene.add(me);
+    for (const l of world.lakes) { const m = new THREE.Mesh(new THREE.CircleGeometry(l.r * 1.3, 56).rotateX(-Math.PI / 2), up.water.material); m.position.set(l.x, l.y, l.z); scene.add(m); }
+    // Bruecken: Fahrbahnplatte, Mauern und Widerlager, wo eine Strasse ueber den Bach fuehrt
+    const bx = [], box = (x, y, z, yaw, pitch, sx, sy, sz) => bx.push([x, y, z, yaw, pitch, sx, sy, sz]);
+    for (const r of world.roads) { const s = r.s, n = s.length; let a = -1; for (let i = 0; i <= n; i++) { const on = i < n && !s[i].tu && world.rdist(s[i].x, s[i].z) < r.w / 2 + 2; if (on && a < 0) a = i; if (on || a < 0) continue;
+      const i0 = Math.max(0, a - 3), i1 = Math.min(n - 1, i + 2);
+      for (let k = i0; k < i1; k++) { const A = s[k], E = s[k + 1], L = Math.hypot(E.x - A.x, E.z - A.z), yaw = Math.atan2(E.x - A.x, E.z - A.z), pitch = -Math.atan2(E.h - A.h, L), mx = (A.x + E.x) / 2, mz = (A.z + E.z) / 2, my = (A.h + E.h) / 2, px = Math.cos(yaw), pz = -Math.sin(yaw);
+        box(mx, my - .56, mz, yaw, pitch, r.w + 1.2, 1, L + .06);
+        for (const sd of [1, -1]) { const o = r.w / 2 + .35; box(mx + px * o * sd, my + .5, mz + pz * o * sd, yaw, pitch, .4, 1.05, L + .06); world.addCircle(mx + px * o * sd, mz + pz * o * sd, .5, my + 1, 'leit'); world.addCircle(A.x + px * o * sd, A.z + pz * o * sd, .5, A.h + 1, 'leit'); } }
+      for (const k of [a, i - 1]) { const q = s[k], yaw = Math.atan2(q.dx, q.dz); let bot = 1e9; for (const o of [-1, 0, 1]) bot = Math.min(bot, world.terrain(q.x - q.dz * o * r.w / 2, q.z + q.dx * o * r.w / 2)); const top = q.h - 1.04; if (top - bot > .3) box(q.x, (top + bot) / 2 - .4, q.z, yaw, 0, r.w + 1.2, top - bot + .8, 1.4); }
+      a = -1; } }
+    if (bx.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#8f8a82', roughness: .93 }), bx.length); bx.forEach(([x, y, z, yaw, pitch, sx, sy, sz], i) => { dummy.position.set(x, y, z); dummy.rotation.set(pitch, yaw, 0, 'YXZ'); dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); world.bridges = bx.length; }
+  }
 
   // ---- Dorf
   const H_ = { houseA: [], houseB: [], houseC: [], gasthaus: [], stadl: [], kirche: [] }, dim = { houseA: [4.6, 6.2], houseB: [5.4, 7.2], houseC: [4.1, 5.5], gasthaus: [6.6, 10.2], stadl: [4.2, 5.7], kirche: [5.1, 11.3] };
@@ -384,14 +464,20 @@ export function buildScene(world, props, scene, q, trees) {
   const roadGap = (x, z) => { let d = 99; for (const r of world.roads) for (const q of r.s) d = Math.min(d, Math.hypot(q.x - x, q.z - z) - r.w / 2); return d; };
   put('kirche', -34, 118, Math.PI * .5 + .2); put('gasthaus', 32, 138, Math.PI + .12);
   const types = ['houseA', 'houseB', 'houseC', 'houseA', 'houseB'];
-  const along = (id, f0, f1, gap, off, sides, kind) => { const r = world.roads.find(q => q.id === id), n = r.s.length; let k = 0; for (let i = f0 * n | 0; i < f1 * n; i += Math.round(gap / r.step)) for (const sd of sides) { const q = r.s[i % n], o = off + R() * 4, x = q.x - q.dz * o * sd, z = q.z + q.dx * o * sd; k++; if (!free(x, z, 9) || lane(x, z, 12) || roadGap(x, z) < 7.5 || world.terrain(x, z) < WATER + 1.5 || Math.hypot(x - LAKE2.x, z - LAKE2.z) < LAKE2.r * 1.55 || x > 780 && Math.abs(x - BRUCH.x) < BRUCH.w / 2 + 16 && Math.abs(z - BRUCH.z) < BRUCH.d / 2 + 16) continue; const yaw = Math.atan2(q.dz * sd, -q.dx * sd) + Math.PI + (R() - .5) * .16; put(kind || types[(k + (R() * 2 | 0)) % 5], x, z, yaw); } };
+  const along = (id, f0, f1, gap, off, sides, kind, rr = R) => { const r = world.roads.find(q => q.id === id), n = r.s.length; let k = 0; for (let i = f0 * n | 0; i < f1 * n; i += Math.round(gap / r.step)) for (const sd of sides) { const q = r.s[i % n], o = off + rr() * 4, x = q.x - q.dz * o * sd, z = q.z + q.dx * o * sd; k++; if (!free(x, z, 9) || lane(x, z, 12) || roadGap(x, z) < 7.5 || world.terrain(x, z) < WATER + 1.5 || world.rdist(x, z) < 12 || Math.hypot(x - LAKE2.x, z - LAKE2.z) < LAKE2.r * 1.55 || x > 780 && Math.abs(x - BRUCH.x) < BRUCH.w / 2 + 16 && Math.abs(z - BRUCH.z) < BRUCH.d / 2 + 16) continue; const yaw = Math.atan2(q.dz * sd, -q.dx * sd) + Math.PI + (rr() - .5) * .16; put(kind || types[(k + (rr() * 2 | 0)) % 5], x, z, yaw); } };
   along('gasse', .08, .92, 21, 13, [1, -1]); along('tal', .0, .12, 22, 15, [1, -1]); along('tal', .9, .995, 24, 15, [1, -1]); along('tal', .3, .52, 62, 19, [-1], 'houseC'); along('tal', .55, .85, 90, 24, [1, -1], 'stadl'); along('pass', .02, .12, 50, 20, [1, -1], 'stadl');
   put('gasthaus', -22, -362, .9); put('stadl', 62, -372, 2.2); put('stadl', -70, -292, .5); put('houseC', 120, -380, .4);
   put('kirche', 846, 172, Math.PI * .5 - .25); put('gasthaus', 812, 100, .12); along('dorf', .05, .95, 21, 13, [1, -1]); along('ring', .0, .34, 36, 17, [1, -1]); along('ring', .84, .98, 30, 16, [1, -1]); along('ring', .40, .62, 64, 20, [-1], 'stadl');
+  // ---- Westtal und Suedtal: Hoefe am Ring, Gasthaeuser oben auf den Hochalmen und an den Bergseen
+  const R2 = rng(4242);
+  along('westring', .0, .10, 26, 14, [1, -1], null, R2); along('westring', .52, .64, 70, 19, [1, -1], 'stadl', R2); along('westring', .82, .92, 60, 18, [1], 'stadl', R2);
+  along('suedring', .0, .09, 26, 14, [1, -1], null, R2); along('suedring', .30, .40, 70, 19, [-1], 'stadl', R2); along('suedring', .62, .72, 60, 18, [1, -1], 'houseC', R2);
+  for (const [id, sd] of [['westberg', 1], ['suedberg', -1]]) { const r = world.roads.find(q => q.id === id), q = r.s[Math.round(.985 * (r.s.length - 1))], x = q.x - q.dz * 17 * sd, z = q.z + q.dx * 17 * sd; put('gasthaus', x, z, Math.atan2(-q.dz * sd, q.dx * sd)); }
+  world.lakes.forEach((l, i) => { const a = i ? 2.5 : .55; put('gasthaus', l.x + Math.cos(a) * (l.r + 30), l.z + Math.sin(a) * (l.r + 30), Math.atan2(Math.cos(a), Math.sin(a))); });
   for (const k in H_) inst(k, H_[k]); world.houses = Object.entries(H_).flatMap(([n, l]) => l.map(q => ({ n, ...q })));
   // Gasthaus-Schilder
   const sign = (t, q) => { const tx = canvasTex(512, 80, (g, w, h) => { g.fillStyle = '#23482f'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4e9c9'; g.font = '700 52px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 2); }, false); const m = new THREE.Mesh(new THREE.PlaneGeometry(5.3, .82), new THREE.MeshStandardMaterial({ map: tx, roughness: .6 })); m.rotation.y = q.yaw + Math.PI; m.position.set(q.x - Math.sin(q.yaw) * 9.7, q.y + 2.95, q.z - Math.cos(q.yaw) * 9.7); scene.add(m); };
-  sign('Gasthof Vollgas', H_.gasthaus[0]); sign('Almhütte Einsechsa', H_.gasthaus[1]); sign('Zum lauten Auspuff', H_.gasthaus[2]);
+  ['Hochalm Westblick', 'Hochalm Sonnseite', 'Seewirt am Wildsee', 'Fischerstube am Südsee'].forEach((t, i) => H_.gasthaus[3 + i] && sign(t, H_.gasthaus[3 + i])); sign('Gasthof Vollgas', H_.gasthaus[0]); sign('Almhütte Einsechsa', H_.gasthaus[1]); sign('Zum lauten Auspuff', H_.gasthaus[2]);
 
   // ---- Rampen, Trickplatz
   for (const t of ['S', 'L']) inst('ramp' + t, world.ramps.filter(r => r.t === t || t === 'L' && r.t === 'XL').map(r => ({ x: r.x, y: (r.a + r.b) / 2, z: r.z, yaw: r.yaw, pitch: Math.atan2(r.b - r.a, r.L), s: r.t === 'XL' ? 1.5 : 1 })));
@@ -405,12 +491,12 @@ export function buildScene(world, props, scene, q, trees) {
   // ---- Strassenrand: Pfloecke + Leitschienen in Aussenkurven am Pass
   const pf = [], ls = [];
   for (const r of world.roads) {
-    if (!['tal', 'pass', 'hoch', 'ring', 'tunnel'].includes(r.id)) continue; const n = r.s.length;
+    if (!['tal', 'pass', 'hoch', 'ring', 'tunnel', 'westberg', 'suedberg', 'westpass', 'suedpass', 'westring', 'suedring', 'hoehwest', 'hoehsued', 'panorama'].includes(r.id)) continue; const n = r.s.length;
     for (let i = 4; i < n - 4; i++) for (const s of [1, -1]) {
       if (r.s[i].tu) continue; const q = r.s[i], o = r.w / 2 + 1.1, x = q.x - q.dz * o * s, z = q.z + q.dx * o * s, yaw = Math.atan2(-q.dx, -q.dz);
       const drop = q.h - world.terrain(q.x - q.dz * (o + 13) * s, q.z + q.dx * (o + 13) * s), gap = world.ground(x, z, true).d;
       if (gap < .8) continue;
-      if ((r.id === 'pass' || r.id === 'hoch') && drop > 3.6) { const yl = yaw + Math.PI / 2; ls.push({ x, z, y: q.h - .12, yaw: yl, pitch: 0 }); if (i % 2 === 0) { world.addCircle(x, z, .5, q.h + .85, 'leit'); } world.addCircle(x + q.dx * 1.5, z + q.dz * 1.5, .5, q.h + .85, 'leit'); }
+      if (['pass', 'hoch', 'westberg', 'suedberg', 'westpass', 'suedpass', 'hoehwest', 'hoehsued', 'panorama'].includes(r.id) && drop > 3.6) { const yl = yaw + Math.PI / 2; ls.push({ x, z, y: q.h - .12, yaw: yl, pitch: 0 }); if (i % 2 === 0) { world.addCircle(x, z, .5, q.h + .85, 'leit'); } world.addCircle(x + q.dx * 1.5, z + q.dz * 1.5, .5, q.h + .85, 'leit'); }
       else if (i % 11 === 0) { pf.push({ x, z, y: world.terrain(x, z) + .05, yaw: yaw + (s > 0 ? 0 : Math.PI) }); }
     }
   }
@@ -423,7 +509,7 @@ export function buildScene(world, props, scene, q, trees) {
   inst('tor', tors); inst('reifen', tw); inst('strohq', sb);
   // ---- Laternen, Ortstafeln, Strommasten, Kurventafeln
   const lt = [], ch = [], ms = []; for (const [id, f0, f1, g] of [['dorf', .05, .95, 9], ['gasse', .05, .95, 9], ['tal', 0, .11, 10], ['tal', .91, .99, 10]]) { const r = world.roads.find(q => q.id === id), n = r.s.length; let sd = 1; for (let i = f0 * n | 0; i < f1 * n; i += g) { const q = r.s[i], o = r.w / 2 + 1.5, x = q.x - q.dz * o * sd, z = q.z + q.dx * o * sd; if (roadGap(x, z) > 1.2 && free(x, z, 1)) { lt.push({ x, z, y: gh(x, z), yaw: Math.atan2(-q.dz * -sd, -q.dx * sd) + (0) }); world.addCircle(x, z, .18, gh(x, z) + 4, 'mast'); } sd = -sd; } } inst('laterne', lt);
-  for (const id of ['pass', 'hoch']) { const r = world.roads.find(q => q.id === id), n = r.s.length; for (let i = 6; i < n - 6; i += 3) { const a = r.s[i - 4], b = r.s[i + 4], q = r.s[i], c = a.dx * b.dz - a.dz * b.dx; if (Math.abs(c) < .55 || q.tu) continue; const k = c > 0 ? -1 : 1, o = r.w / 2 + 2.4, x = q.x - q.dz * o * k, z = q.z + q.dx * o * k; if (roadGap(x, z) < 1.8) continue; ch.push({ x, z, y: Math.max(world.terrain(x, z), q.h - 1.1), yaw: Math.atan2(q.dz * k, -q.dx * k) }); } } inst('kurve', ch, { shadow: false });
+  for (const id of ['pass', 'hoch', 'westberg', 'suedberg', 'hoehwest', 'hoehsued', 'panorama']) { const r = world.roads.find(q => q.id === id), n = r.s.length; for (let i = 6; i < n - 6; i += 3) { const a = r.s[i - 4], b = r.s[i + 4], q = r.s[i], c = a.dx * b.dz - a.dz * b.dx; if (Math.abs(c) < .55 || q.tu) continue; const k = c > 0 ? -1 : 1, o = r.w / 2 + 2.4, x = q.x - q.dz * o * k, z = q.z + q.dx * o * k; if (roadGap(x, z) < 1.8) continue; ch.push({ x, z, y: Math.max(world.terrain(x, z), q.h - 1.1), yaw: Math.atan2(q.dz * k, -q.dx * k) }); } } inst('kurve', ch, { shadow: false });
   { const pl = [[-330, 205], [-262, 150], [-205, 108], [-160, 62], [-120, 72], [-20, 82], [70, 88], [150, 72], [235, 22], [300, 10]].filter(([x, z]) => roadGap(x, z) > 2 && free(x, z, 2)), wp = []; pl.forEach(([x, z], i) => { const a = pl[Math.max(0, i - 1)], b = pl[Math.min(pl.length - 1, i + 1)], yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])); ms.push({ x, z, y: gh(x, z), yaw }); world.addCircle(x, z, .2, gh(x, z) + 8, 'mast'); }); inst('mast', ms); for (let i = 0; i + 1 < ms.length; i++) for (const o of [-.95, 0, .95]) { const e = k => [k.x + Math.cos(k.yaw) * o, k.y + 8.25, k.z - Math.sin(k.yaw) * o], A = e(ms[i]), E = e(ms[i + 1]); for (let t = 0; t < 10; t++) for (const u of [t / 10, (t + 1) / 10]) wp.push(lerp(A[0], E[0], u), lerp(A[1], E[1], u) - 2.4 * 4 * u * (1 - u) * .7, lerp(A[2], E[2], u)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#22252a' }))); }
   { const T = [['tal', .125, 1], ['tal', .885, -1], ['gasse', .97, -1], ['dorf', .02, -1, 1], ['dorf', .98, 1, 1], ['ring', .99, 1, 1], ['ring', .35, 1, 1]].map(([id, f, d, ok]) => { const r = world.roads.find(q => q.id === id), q = r.s[Math.floor(f * (r.s.length - 1))], o = r.w / 2 + 1.9, x = q.x - q.dz * o * -d, z = q.z + q.dx * o * -d; return { x, z, ok, y: gh(x, z), yaw: Math.atan2(q.dx * d, q.dz * d) + Math.PI }; }); inst('tafel', T); const [tA, tO] = ['Vollgasing', 'Oberkrach'].map(nm => canvasTex(512, 176, (g, w, h) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1b3f96'; g.lineWidth = 12; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#15161a'; g.font = '700 86px "Barlow Condensed",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nm, w / 2, h / 2 + 4); }, false)); for (const t of T) for (const k of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.08, .7), new THREE.MeshStandardMaterial({ map: t.ok ? tO : tA, roughness: .5 })); m.position.set(t.x + Math.sin(t.yaw) * .035 * k, t.y + 2, t.z + Math.cos(t.yaw) * .035 * k); m.rotation.y = t.yaw + (k > 0 ? 0 : Math.PI); scene.add(m); world.addCircle(t.x, t.z, .3, t.y + 2.4, 'mast'); } }
   // ---- Weidezaeune
@@ -431,16 +517,26 @@ export function buildScene(world, props, scene, q, trees) {
 
   // ---- Almen: Kuehe, Zaeune, Heuballen, Baenke, Felsen
   const cows = []; for (let i = 0; i < 34 && cows.length < 24; i++) { const a = i < 18, x = a ? -30 + (R() - .5) * 120 : 40 + (R() - .5) * 110, z = a ? -330 + (R() - .5) * 70 : 85 + (R() - .5) * 50; if (roadGap(x, z) < 5 || !free(x, z, 3) || world.ramps.some(q => Math.hypot(q.x - x, q.z - z) < 26)) continue; cows.push({ x, z, y: gh(x, z) - .03, yaw: R() * 6.3 }); world.addCircle(x, z, .75, gh(x, z) + 1.5, 'kuh'); }
+  for (const [cx, cz, rr, nn] of [[-1450, 60, 330, 14], [250, 1500, 320, 12], [-1640, -800, 170, 8], [1150, 1500, 190, 8]]) for (let i = 0, c = 0; i < nn * 4 && c < nn; i++) { const x = cx + (R2() - .5) * 2 * rr, z = cz + (R2() - .5) * 2 * rr; if (roadGap(x, z) < 6 || !free(x, z, 3) || world.rdist(x, z) < 6 || world.ramps.some(q => Math.hypot(q.x - x, q.z - z) < 26)) continue; cows.push({ x, z, y: gh(x, z) - .03, yaw: R2() * 6.3 }); world.addCircle(x, z, .75, gh(x, z) + 1.5, 'kuh'); c++; }
   inst('kuh', cows); world.cows = cows;
   const hb = []; for (let i = 0; i < 90 && hb.length < 34; i++) { const x = -260 + R() * 420, z = 60 + R() * 300; if (roadGap(x, z) < 6 || !free(x, z, 4) || Math.hypot(x - PARK.x, (z - PARK.z) * 1.4) < 78 || world.ramps.some(q => Math.hypot(q.x - x, q.z - z) < 24)) continue; hb.push({ x, z, y: gh(x, z), yaw: R() * 3 }); world.addCircle(x, z, .75, gh(x, z) + 1.2, 'heu'); } inst('ballen', hb);
   const fe = []; for (let i = 0; i < 260; i++) { const x = (R() - .5) * 1150, z = (R() - .5) * 1150; if (roadGap(x, z) < 5 || !free(x, z, 4) || world.ramps.some(q => Math.hypot(q.x - x, q.z - z) < 26) || Math.hypot(x - PARK.x, z - PARK.z) < 80) continue; const h = gh(x, z); if (h < 30 && R() < .75) continue; const s = .5 + R() * 1.6; fe.push({ x, z, y: h - .1, yaw: R() * 6, s }); world.addCircle(x, z, s * .85, h + s * .6, 'fels'); } inst('fels', fe);
   inst('bank', [[14, 149, 3], [-8, 141, 3], [250, 160, 1.8], [248, 220, 1.2], [-2, -345, 2.4], [30, -335, .4]].filter(q => roadGap(q[0], q[1]) > 1).map(([x, z, yaw]) => ({ x, z, yaw, y: gh(x, z) })));
+  { // Westtal und Suedtal: Heuballen, Felsen am Almhang und im Bach, Baenke an den Aussichtspunkten
+    const hb2 = [], fe2 = [], bk = [];
+    for (const [cx, cz, rr] of [[-1450, 120, 380], [250, 1500, 360]]) for (let i = 0, c = 0; i < 90 && c < 18; i++) { const x = cx + (R2() - .5) * 2 * rr, z = cz + (R2() - .5) * 2 * rr; if (roadGap(x, z) < 6 || !free(x, z, 4) || world.rdist(x, z) < 8 || world.ramps.some(q => Math.hypot(q.x - x, q.z - z) < 24)) continue; hb2.push({ x, z, y: gh(x, z), yaw: R2() * 3 }); world.addCircle(x, z, .75, gh(x, z) + 1.2, 'heu'); c++; }
+    for (const [x0, x1, z0, z1] of [[-2050, -900, -1350, -380], [740, 1750, 950, 2050]]) for (let i = 0, c = 0; i < 900 && c < 150; i++) { const x = lerp(x0, x1, R2()), z = lerp(z0, z1, R2()), h = gh(x, z); if (h < 18 || roadGap(x, z) < 5 || !free(x, z, 4) || world.rdist(x, z) < 4) continue; const sc = .5 + R2() ** 2 * 2.4; fe2.push({ x, z, y: h - .15, yaw: R2() * 6, s: sc }); world.addCircle(x, z, sc * .85, h + sc * .6, 'fels'); c++; }
+    for (const rv of world.rivers) for (let i = 3; i < rv.s.length - 3; i += 4) { if (R2() < .35) continue; const q = rv.s[i], o = (R2() - .5) * (rv.w + 7), x = q.x - q.dz * o, z = q.z + q.dx * o; if (roadGap(x, z) < 4) continue; const sc = .45 + R2() * 1.1, h = world.terrain(x, z); fe2.push({ x, z, y: h - .1, yaw: R2() * 6, s: sc }); world.addCircle(x, z, sc * .8, h + sc * .6, 'fels'); }
+    for (const id of ['westberg', 'suedberg']) { const r = world.roads.find(q => q.id === id), q = r.s.at(-1), b = r.s[r.s.length - 12]; for (const o of [-6, 6]) { const x = q.x - q.dz * o + q.dx * 4, z = q.z + q.dx * o + q.dz * 4; bk.push({ x, z, y: gh(x, z), yaw: Math.atan2(b.x - q.x, b.z - q.z) }); } }
+    for (const l of world.lakes) for (const a of [1.6, 3.3, 4.7]) { const x = l.x + Math.cos(a) * (l.r + 9), z = l.z + Math.sin(a) * (l.r + 9); if (roadGap(x, z) > 2 && free(x, z, 2)) bk.push({ x, z, y: gh(x, z), yaw: Math.atan2(l.x - x, l.z - z) + Math.PI }); }
+    inst('ballen', hb2); inst('fels', fe2); inst('bank', bk);
+  }
 
   // ---- Baeume: nahe als Modell, ferne als gerendertes Bild
-  const kinds = ['fichteA', 'fichteB', 'laubA', 'laubB'], HT = [14.6, 10.5, 11.6, 8.4], T4 = [[], [], [], []], want = [5200, 10500, 17000][q]; let cnt = 0;
-  for (let i = 0; i < 141000 && cnt < want; i++) {
+  const kinds = ['fichteA', 'fichteB', 'laubA', 'laubB'], HT = [14.6, 10.5, 11.6, 8.4], T4 = [[], [], [], []], want = [5200, 10500, 17000][q] * (SIZE / 2450) ** 2; let cnt = 0; // gleiche Dichte auf der groesseren Welt
+  for (let i = 0; i < 141000 * (SIZE / 2450) ** 2 && cnt < want; i++) {
     const x = (R() - .5) * (SIZE - 30), z = (R() - .5) * (SIZE - 30), f = world.forest(x, z); if (f < .55 && R() > (f < .42 ? .012 : .07)) continue;
-    const i0 = Math.round((x + HALF) / CELL), j0 = Math.round((z + HALF) / CELL), hh = world.terrain(x, z); if (world.D[j0 * M + i0] < 5.5 || world.TU[j0 * M + i0] && world.D[j0 * M + i0] < 22 || Math.abs(x - FELD.x) < FELD.w / 2 + 8 && Math.abs(z - FELD.z) < FELD.d / 2 + 6 || x > 780 && Math.abs(x - BRUCH.x) < BRUCH.w / 2 + 8 && Math.abs(z - BRUCH.z) < BRUCH.d / 2 + 8 || Math.hypot(x - LAKE2.x, z - LAKE2.z) < LAKE2.r * 1.6 && hh < LAKE2.y + 1.6) continue; if (hh < WATER + 2 || hh > 158 || nrm(i0, j0).y < .74) continue;
+    const i0 = Math.round((x + HALF) / CELL), j0 = Math.round((z + HALF) / CELL), hh = world.terrain(x, z); if (world.RD[j0 * M + i0] < 5 || world.D[j0 * M + i0] < 5.5 || world.TU[j0 * M + i0] && world.D[j0 * M + i0] < 22 || Math.abs(x - FELD.x) < FELD.w / 2 + 8 && Math.abs(z - FELD.z) < FELD.d / 2 + 6 || x > 780 && Math.abs(x - BRUCH.x) < BRUCH.w / 2 + 8 && Math.abs(z - BRUCH.z) < BRUCH.d / 2 + 8 || Math.hypot(x - LAKE2.x, z - LAKE2.z) < LAKE2.r * 1.6 && hh < LAKE2.y + 1.6) continue; if (hh < WATER + 2 || hh > 158 || nrm(i0, j0).y < .74) continue;
     if (Math.abs(x - PARK.x) < 72 && Math.abs(z - PARK.z) < 54 || Math.abs(x - KART.x) < KART.w / 2 && Math.abs(z - KART.z) < KART.d / 2 || !free(x, z, 4) || world.ramps.some(q => Math.hypot(q.x - x, q.z - z) < 12 || (a => a > -42 && a < 80 && Math.abs((x - q.x) * -q.fz + (z - q.z) * q.fx) < 7)((x - q.x) * q.fx + (z - q.z) * q.fz))) continue;
     const leaf = hh < 30 && R() < (f < .55 ? .6 : .14), k = (leaf ? 2 : 0) + (R() < .45 ? 1 : 0); T4[k].push({ x, y: hh - .12, z, yaw: R() * 6.3, s: .72 + R() * .55, sy: .9 + R() * .25, c: R() }); world.addCircle(x, z, leaf ? .26 : .24, hh + 6, 'baum'); cnt++;
   }
@@ -458,8 +554,8 @@ export function buildScene(world, props, scene, q, trees) {
   // ---- Gras rund um den Spieler
   { const n = [1500, 4600, 9000][q], W = [26, 36, 48][q], mk = (u0, fl) => { const g = new THREE.BufferGeometry(), p = [], u = [], nn = [], ix = []; for (let k = 0; k < 2; k++) { const a = k * Math.PI / 2 + .4, c = Math.cos(a) * .42, s = Math.sin(a) * .42, b = k * 4; p.push(-c, 0, -s, c, 0, s, c, fl, s, -c, fl, -s); u.push(u0 + .01, .5, u0 + .24, .5, u0 + .24, .256, u0 + .01, .256); for (let i = 0; i < 4; i++) nn.push(0, 1, 0); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); return g; };
     const gm = plantMat(TX.plants, { sway: '.06*position.y', at: .35 }), Q = rng(6), F = []; for (const [u0, hh, cn] of [[.5, .40, n * .86 | 0], [.75, .46, n * .14 | 0]]) { const im = new THREE.InstancedMesh(mk(u0, hh), gm, cn); im.frustumCulled = false; im.receiveShadow = true; im.setColorAt(0, tc); scene.add(im); F.push([im, Array.from({ length: cn }, () => ({ u: Q() * W, v: Q() * W, r: Q() * 6.3, s: .55 + Q() * .75, c: Q(), kx: 1e9, kz: 1e9 }))]); }
-    up.grass = (px, pz) => { for (const [im, O] of F) { let ch = false; for (let i = 0; i < O.length; i++) { const o = O[i], kx = Math.round((px - o.u) / W), kz = Math.round((pz - o.v) / W); if (kx === o.kx && kz === o.kz) continue; o.kx = kx; o.kz = kz; ch = true; const x = o.u + kx * W, z = o.v + kz * W, g = world.ground(x, z, true), ok = g.type === 'grass' && g.d > .5 && !(g.d < 8 && world.TU[Math.round((z + HALF) / CELL) * (N + 1) + Math.round((x + HALF) / CELL)]) && g.h > WATER + .5 && g.h < 145 && !(world.forest(x, z) > .6 && o.c > .4); dummy.position.set(x, g.h - .03, z); dummy.rotation.set(0, o.r, 0); dummy.scale.setScalar(ok ? o.s * (g.d < 1.4 ? .6 : 1) : 0); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); tc.setRGB(1.45 + o.c * .5, 1.5 + o.c * .4, 1.15 + o.c * .4); im.setColorAt(i, tc); } if (ch) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } } }; }
-  up.tick = dt => { wind.value += dt; TX.water_n.offset.set(wind.value * .006, wind.value * .009); };
+    up.grass = (px, pz) => { for (const [im, O] of F) { let ch = false; for (let i = 0; i < O.length; i++) { const o = O[i], kx = Math.round((px - o.u) / W), kz = Math.round((pz - o.v) / W); if (kx === o.kx && kz === o.kz) continue; o.kx = kx; o.kz = kz; ch = true; const x = o.u + kx * W, z = o.v + kz * W, g = world.ground(x, z, true), ok = g.type === 'grass' && g.d > .5 && world.rdist(x, z) > 1.5 && !(g.d < 8 && world.TU[Math.round((z + HALF) / CELL) * (N + 1) + Math.round((x + HALF) / CELL)]) && g.h > WATER + .5 && g.h < 145 && !(world.forest(x, z) > .6 && o.c > .4); dummy.position.set(x, g.h - .03, z); dummy.rotation.set(0, o.r, 0); dummy.scale.setScalar(ok ? o.s * (g.d < 1.4 ? .6 : 1) : 0); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); tc.setRGB(1.45 + o.c * .5, 1.5 + o.c * .4, 1.15 + o.c * .4); im.setColorAt(i, tc); } if (ch) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } } }; }
+  up.tick = dt => { wind.value += dt; if (up.riverN) up.riverN.offset.y -= dt * .5; TX.water_n.offset.set(wind.value * .006, wind.value * .009); };
   return up;
 }
 

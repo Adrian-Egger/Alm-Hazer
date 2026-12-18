@@ -66,6 +66,8 @@ export function setupRideFocus({ riding, clearInput, drawOverview, sound, garage
     sound.ac?.resume().catch(() => {});
   }
   document.getElementById('openMap').onclick = showMap;
+  // Minikarte antippen oeffnet die grosse Karte
+  const mini = document.getElementById('map'); mini.style.pointerEvents = 'auto'; mini.style.cursor = 'pointer'; mini.title = 'Karte öffnen (M)'; mini.onclick = () => { if (riding()) showMap(); };
   document.getElementById('closeMap').onclick = hideMap;
   map.addEventListener('cancel', e => { e.preventDefault(); hideMap(); });
   window.addEventListener('resize', () => { if (map.open) drawOverview(); });
