@@ -1,0 +1,8 @@
+[workspace]
+members = ["desktop","sim"]
+resolver = "2"
+
+[profile.release]
+opt-level = 2
+strip = "symbols"
+panic = "abort"

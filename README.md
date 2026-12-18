@@ -2,7 +2,13 @@
 
 Fahre mit 20 Supermotos und Mopeds durch drei Alpentäler. Die Garage zeigt dir jede Variante in 3D. Über **Bikes** öffnest du den Fuhrpark, mit den Pfeiltasten wechselst du direkt zum nächsten Bike. **Fahrer** zeigt die Sitzposition, **Catwalk** spielt die Bewegung aus dem Stand ab. Zieh mit der Maus, um die Ansicht zu drehen. In der Vorschau bekommst du keine Punkte oder Credits.
 
-## Spielen
+## Windows-EXE
+
+Für die Windows-Ausgabe den gesamten Ordner aus dem Windows-ZIP entpacken und `AlmHazer.exe` starten. `WebView2Loader.dll` bleibt neben der EXE. Mit **F11** oder **Alt + Enter** schaltest du auf Vollbild. Die Windows-Version speichert deinen Fortschritt separat.
+
+Der [Rust-Port](rust/README.md) nutzt für die Grafik weiterhin Three.js und WebView2. Der Quellcode enthält das [Build-Skript](rust/build.ps1). Die EXE entsteht beim Build.
+
+## Im Browser spielen
 
 1. Repo herunterladen (grüner Knopf **Code → Download ZIP**) und ganz entpacken.
 2. `Spiel starten.html` doppelklicken, am besten in Chrome oder Edge.
