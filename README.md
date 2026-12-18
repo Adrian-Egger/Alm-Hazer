@@ -1,8 +1,6 @@
-# Vollgas Supermoto
+# Alm Hazer · Vollgas Supermoto
 
-Ein 3D-Motorradspiel im Browser (three.js). Man fährt Supermoto durch Täler, Steinbrüche und über einen Flugplatz, macht Wheelies, sammelt Credits und baut in der Werkstatt neue Teile ein.
-
-Die Garage enthält **20 fahrbare Varianten**. Wähle zuerst das Motorrad und dann die Ausführung. Mit „Fahrer anzeigen“ kannst du die Sitzposition prüfen. Beim Losfahren sitzt der Fahrer automatisch auf dem Bike.
+Fahre mit 20 Supermotos und Mopeds durch drei Alpentäler. Die Garage zeigt dir jede Variante in 3D. Über **Bikes** öffnest du den Fuhrpark, mit den Pfeiltasten wechselst du direkt zum nächsten Bike. **Fahrer** zeigt die Sitzposition, **Catwalk** spielt die Bewegung aus dem Stand ab. Zieh mit der Maus, um die Ansicht zu drehen. In der Vorschau bekommst du keine Punkte oder Credits.
 
 ## Spielen
 
@@ -10,6 +8,14 @@ Die Garage enthält **20 fahrbare Varianten**. Wähle zuerst das Motorrad und da
 2. `Spiel starten.html` doppelklicken, am besten in Chrome oder Edge.
 
 Keine Installation nötig. Alle Dateien müssen im selben Ordner bleiben.
+
+## Garage und Quests
+
+Wähle unter **Startort** oder mit **M** eine von neun Positionen und drücke **Losfahren**. Beim nächsten Start ist derselbe Ort ausgewählt. Die Schaltung und die Grafik findest du unter dem Reglersymbol. Mit **P** kehrst du zur Garage zurück.
+
+**Quests** oder **Q** in der Garage öffnet 116 Aufgaben in acht Kategorien, darunter 93 neue Quests. Alle zählen beim Fahren automatisch. Wähle eine offene Aufgabe, um sie anzupinnen. Beim nächsten Antippen löst du die Markierung. Bei Erkundungszielen zeigt die grüne Raute auf der Karte das Ziel. Die Minikarte zeigt auch die Richtung zu weiter entfernten Zielen. Die Belohnung bekommst du einmal pro Aufgabe.
+
+Auf dem Xbox-Controller wählst du in der Garage mit dem Steuerkreuz das Bike. **Y** öffnet die Quests, **View** die Startorte. **A** wählt aus oder startet, **B** schließt die Auswahl. Im Wheelie wählst du mit dem Steuerkreuz links und rechts den Catwalk.
 
 ## Fahrkamera und Weltkarte
 
@@ -33,8 +39,8 @@ Beim normalen Wheelie bleibt der Fahrer sitzen, auch wenn du bis zum Schleifen h
 
 | Taste | Bewegung |
 | --- | --- |
-| 1 | Linker Fuß auf der Sitzbank, rechtes Bein hängt hinter dem Bike |
-| 2 | Rechter Fuß auf der Sitzbank, linkes Bein hängt hinter dem Bike |
+| 1 | Catwalk links. Der rechte Fuß steht hinten auf der Sitzbank, das linke Bein schwingt frei |
+| 2 | Catwalk rechts. Der linke Fuß steht hinten auf der Sitzbank, das rechte Bein schwingt frei |
 | 3 | Side Kick mit dem linken Fuß auf der Sitzbank und dem rechten Bein seitlich ausgestreckt |
 | 4 | Seat Stand mit beiden Füßen versetzt auf der Sitzbank |
 
@@ -52,7 +58,7 @@ Die **Beta RR 125 2T** mit der Startnummer **555** hat ein rot leuchtendes Hexag
 - Puch Turbo mit Serie oder Titan Sport
 - Yamaha YZ450F 429 mit Serie oder Titan und FMF
 - KTM 500 EXC in Ruby, Midnight, Factory und Classic
-- Sechs weitere Bikes unter „Originale“
+- Sechs weitere Bikes im Fuhrpark
 
 ## Credits und Werkstatt
 
@@ -80,6 +86,7 @@ Für die Offline-Version im Ordner `quellcode` ausführen
 
 ```sh
 npm ci
+npm test
 node offline.mjs
 ```
 

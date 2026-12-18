@@ -1,13 +1,19 @@
-VOLLGAS SUPERMOTO   /   20 BIKES
+ALM HAZER   /   VOLLGAS SUPERMOTO   /   20 BIKES
 
 Den gesamten Ordner entpacken und „Spiel starten.html“ mit Chrome oder Edge öffnen.
 Das Spiel läuft offline. Lass daten.js und game.js neben der Startdatei liegen.
 
 Garage
-Im ersten Feld wählst du das Motorrad, im zweiten die Variante.
-Unter „Originale“ findest du die sechs bisherigen Bikes.
-Mit den Pfeilen links und rechts wechselst du durch alle 20 Modelle.
-Mit „Fahrer anzeigen“ siehst du die Sitzposition. Auf der Straße fährt der Fahrer immer mit.
+Unter „Bikes“ wählst du das Motorrad und die Variante. Mit den Pfeilen wechselst du direkt.
+„Fahrer“ zeigt die Sitzposition. „Catwalk“ zeigt die Pose in der drehbaren Vorschau.
+Mit den Ziffern 1 bis 4 kannst du alle vier Tricks vorab ansehen.
+Unter „Startort“ oder mit M wählst du eines von neun Gebieten. Drücke danach „Losfahren“.
+
+Quests
+Mit Q in der Garage siehst du alle 116 Aufgaben. Tippe auf eine, um sie anzupinnen.
+Alle Aufgaben zählen automatisch. Jede Belohnung bekommst du einmal.
+Für angepinnte Erkundungsziele zeigt eine grüne Raute die Richtung an.
+Am Xbox-Controller öffnet Y die Quests, View die Startorte, A bestätigt, B schließt die Auswahl.
 
 Fahren
 W gibt Gas, A und D lenken. S bremst vorne, die Leertaste hinten.
@@ -35,8 +41,8 @@ Halte die Leertaste länger oder lass die Wheelie-Taste los zum Absetzen.
 Beim normalen Wheelie bleibt der Fahrer sitzen.
 Zahl einmal drücken für den Trick, dieselbe Zahl erneut zum Ausschalten.
 Eine andere Zahl wechselt den Trick. Der Ziffernblock geht auch.
-1  Linker Fuß auf der Bank, rechtes Bein hängt hinten raus
-2  Rechter Fuß auf der Bank, linkes Bein hängt hinten raus
+1  Catwalk links, rechter Fuß auf der Bank, linkes Bein frei
+2  Catwalk rechts, linker Fuß auf der Bank, rechtes Bein frei
 3  Side Kick mit linkem Fuß auf der Bank, rechtes Bein zur Seite
 4  Seat Stand mit beiden Füßen auf der Bank
 Die Auswahl bleibt beim Absetzen für den nächsten Wheelie erhalten.

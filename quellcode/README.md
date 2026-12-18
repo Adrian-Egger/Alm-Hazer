@@ -4,6 +4,8 @@ Mit `node offline.mjs --single` entsteht zusätzlich die eigenständig spielbare
 
 Die manuelle Wheelie-Balance und die Gelenkbewegungen des Fahrers stehen in `src/bike.js`. Die Physik und die Anzeige verwenden denselben Kipppunkt `TIPPING_ANGLE`. In `src/wheelie.js` speichert `selected` die gewählte Sitzbankpose. `key` ist nur während eines Wheelies aktiv. Eine erneute Betätigung derselben Taste löscht die Auswahl. Die Sprungtricks bleiben unabhängig. `src/main.js` verarbeitet die Tasten und wertet die Combo aus. `src/ride-focus.js` verwaltet Pointer Lock, die Kartenpause und die Pause beim Fensterwechsel. `src/world-map.js` zeichnet die Gesamtansicht aus der Gelände- und Straßenkarte der Minikarte. Die feste Fahrkamera in `src/main.js` folgt der Ausrichtung des Motorrads. Die drehbare Ansicht bleibt auf Garage und Werkstatt beschränkt. `npm test` prüft Wheelies mit und ohne Korrekturen, Tricks, Fahrwerte und Tuning.
 
+Die Garage wird aus `garage.html`, `menu.css` und `src/menu.js` gebaut. `offline.mjs` bettet Barlow Condensed und die mitgelieferte SIL-Lizenz ein. `src/quests.js` verwaltet die 93 neuen Quests und zeigt zusätzlich die 23 bisherigen Ziele. Der Speicherschlüssel `gatsch-v1` bleibt erhalten. `npm test` prüft auch die Catwalk-Federn, dauerhaften Questfortschritt und Straßenübergänge.
+
 Das rote Hexagon Angel Eye wird beim Laden der 555 von `src/angel-eye.js` an der Lenkgruppe ergänzt. Die GLB- und Blender-Dateien enthalten weiterhin das ursprüngliche Modell.
 
 Die spielbare Offline-Version liegt eine Ebene höher. Zum Neubauen im Ordner quellcode zuerst `npm ci` und dann `node offline.mjs` ausführen. Die Datei daten.js enthält Modelle, Klänge und Texturen. Sie muss im übergeordneten Ordner erhalten bleiben.

@@ -262,6 +262,19 @@ function saddle(S) {
   return S.pro ? {y: .957, slope: .11} : {y: .937, slope: .09};
 }
 
+// Das freie Bein pendelt im Schwerefeld. Aus beiden Segmentrichtungen
+// entstehen Fußziel und Knieebene für denselben IK-Löser wie im Sitzen.
+function catwalkLeg(cat, s, hip, foot, knee, weight) {
+  const a = cat.pitch.value - .19 + cat.thigh.value;
+  const b = a + clamp(1.34 + cat.knee.value, .75, 1.85);
+  const out = s * .29 + cat.sway.value * .62;
+  const heel = s * .12 + cat.sway.value;
+  const upper = new V3(Math.sin(out), -Math.cos(out) * Math.cos(a), Math.cos(out) * Math.sin(a));
+  const lower = new V3(Math.sin(heel), -Math.cos(heel) * Math.cos(b), Math.cos(heel) * Math.sin(b));
+  foot.addScaledVector(hip, weight).addScaledVector(upper, LT * weight).addScaledVector(lower, LS * weight);
+  knee.lerp(upper.sub(lower).normalize(), weight);
+}
+
 export class BikeView {
   constructor(gltf, rider, skin = m => m, S = {}) { this.S = S; this.r0 = S.r || .305;
     this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.tilt = new THREE.Group(); this.root.add(this.tilt);
@@ -311,7 +324,9 @@ export class BikeView {
     const wh = clamp((B.P - B.Ps) * 2.2, 0, 1), air = B.air ? 1 : 0, rough = B.surf !== 'asphalt' && B.speed > 5 ? 1 : 0, stand = B.wh ? 0 : Math.max(air, rough * .8, B.stop * 2 > 1 ? 1 : B.stop * 2), dr = clamp(Math.abs(B.beta) * 2.2 - .25, 0, 1) * (1 - air), hard = clamp(Math.abs(B.lean) * 1.8 - .75, 0, 1) * (1 - air) * (1 - wh), body = I.body;
     let hy = .995 + stand * .16 - wh * .02, hz = .13 + wh * .07 + stand * .10 + Math.max(0, -body) * -.1 + Math.max(0, body) * (.04 + air * .08) + B.stop * .25, hx = (B.lean * .13 + wh * (B.st * .07 + B.lean * .10)) * (1 - air), tp = -.40 - stand * .38 + wh * .13 + Math.max(0, body) * .08 - Math.max(0, -body) * .25 + B.stop * .35;
     const [, left, right, side, both] = B.stunt.weights;
-    const trick = left + right + side + both, seat = L.seat;
+    const cat = B.stunt.cat, walk = left + right, seat = L.seat;
+    const trick = walk + side + both, supportZ = S.auto ? .44 : .57;
+    const supportY = seat.y + .09 + (supportZ - .40) * seat.slope;
     const seated = B.wh || (!air && wh > .65);
     const back = seated ? sstep(.10, .65, B.P - B.Ps) : 0;
     const vt = seated ? sstep(1.0, 1.45, B.P - B.Ps) : 0;
@@ -326,10 +341,15 @@ export class BikeView {
       tp = -.31 + .34 * back - .18 * vt;
     }
     if (trick) {
-      hx = lerp(hx, 0, trick);
-      hz = lerp(hz, .40, trick);
-      hy = lerp(hy, seat.y + .405, trick) + .043 * both;
-      tp = lerp(tp, -.98, trick) - .09 * both;
+      // Das Standbein trägt die Hüfte über dem hinteren Sitzende.
+      // Beim Aufstellen wandert die Hüfte nach vorn, der Blick bleibt oben.
+      const balance = cat.balance.value;
+      const angle = .68 + .47 * (cat.pitch.value - .8) - .07 * balance;
+      const height = .803 - .028 * Math.abs(balance);
+      hx = hx * (1 - trick) + .034 * (right - left) - cat.sway.value * .11 * walk;
+      hz = hz * (1 - trick) + .40 * (side + both) + (supportZ - height * Math.sin(angle)) * walk;
+      hy = hy * (1 - trick) + (seat.y + .405) * (side + both) + .043 * both + (supportY + height * Math.cos(angle)) * walk;
+      tp = tp * (1 - trick) - .98 * side - 1.07 * both - (1.55 + .36 * (cat.pitch.value - .8) + .09 * balance) * walk;
     }
     if (idle) { hx -= .075; hy -= .022; hy += Math.sin(performance.now() / 900) * .004; }
     L.hip.x += (hx - L.hip.x) * k; L.hip.y += (hy - (seated ? 0 : B.comp * .5) - L.hip.y) * k; L.hip.z += (hz - L.hip.z) * k; L.pitchT += (tp - L.pitchT) * k; L.twist += (clamp(L.sa * .5 + B.st * -.1, -.4, .4) - L.twist) * k;
@@ -340,7 +360,15 @@ export class BikeView {
     const wrists = L.grip.map((g, i) => g.clone().applyMatrix4(toB).add(V(L.wrist, i ? -1 : 1).applyQuaternion(gq)));
     // Unterschiedliche Lenkerhöhen und Sitzbänke: beim Zurücklehnen nur so
     // weit nach hinten rutschen, wie es die Arme am jeweiligen Griff erlauben.
-    if (back && !ps) {
+    if (walk && !ps) {
+      // Beim Aufstehen beide Hände fest am Lenker halten, auch beim Einlenken.
+      for (let i = 0; i < 2; i++) {
+        const offset = at(i ? -.188 : .188, .467, -.025).sub(wrists[i]);
+        const reach = LU + LF - .006;
+        if (offset.lengthSq() > reach * reach) L.hip.addScaledVector(offset, reach / offset.length() - 1);
+      }
+      p.torso.position.copy(L.hip);
+    } else if (back && !ps) {
       for (let i = 0; i < 2; i++) {
         const shoulder = at(i ? -.188 : .188, .467, -.025).sub(wrists[i]);
         const reach = Math.sqrt(Math.max(0, (LU + LF - .003) ** 2 - shoulder.x ** 2 - shoulder.y ** 2));
@@ -348,7 +376,8 @@ export class BikeView {
       }
       p.torso.position.copy(L.hip);
     }
-    p.head.position.copy(at(0, .60, -.02)); p.head.quaternion.setFromEuler(new THREE.Euler(clamp(-(B.P - B.Ps) * .55 - .05 - vt * .25, -.75 - vt * .4, .3) + (ps > 0 && pk === 'super' ? .3 * ps : 0), L.twist + clamp(-B.st * .3 + B.beta * -.5, -.6, .6), B.lean * .55 * (1 - air), 'YXZ'));
+    const gaze = lerp(clamp(-(B.P - B.Ps) * .55 - .05 - vt * .25, -.75 - vt * .4, .3), -cat.pitch.value - .09, walk);
+    p.head.position.copy(at(0, .60, -.02)); p.head.quaternion.setFromEuler(new THREE.Euler(gaze + (ps > 0 && pk === 'super' ? .3 * ps : 0), L.twist + clamp(-B.st * .3 + B.beta * -.5, -.6, .6), B.lean * .55 * (1 - air), 'YXZ'));
     for (const i of [0, 1]) {
       const s = i ? -1 : 1, h = wrists[i];
       const free = ps > 0 && pk === 'nohand' ? sstep(0, 1, ps) : 0;
@@ -358,26 +387,28 @@ export class BikeView {
       const ft = S.ft ? new V3(s * S.ft[0], S.ft[1], S.ft[2]) : new V3(s * .172, .468, .150), o = L.foot[i]; ft.lerp(T1.set(s * .50, .40 + .0, -.42), o); const knee = new V3(s * (.24 + o * .5 + Math.max(0, L.sl * s) * .75), .35, -1); // im Wheelie geht das kurveninnere Knie auf
       if (idle && i) { ft.set(-.235, .104, .075); knee.set(-.35, .2, -1); }
       let loose = o * .6; if (ps > 0) { const e = sstep(0, 1, ps); if (pk !== 'nohand' && !(pk === 'nacnac' && i)) loose = e; if (pk === 'super') { ft.lerp(T1.set(s * .13, 1.35, 1.42), e); knee.set(s * .2, -1, 0); } if (pk === 'nacnac' && !i) { ft.lerp(T1.set(-.62, 1.02, .62), e); } if (pk === 'heel') { ft.lerp(T1.set(s * .10, 1.30, -.62), e); knee.set(s * 1, .3, 0); } }
-      const bank = (i ? left + side : right) + both;
-      const trail = i ? right : left, kick = i ? 0 : side;
+      const leg = at(s * .11, 0, 0);
+      const planted = i ? right : left, trail = i ? left : right, kick = i ? 0 : side;
+      const bank = planted + (i ? side : 0) + both;
       if (trick) {
         // Beim Umsteigen den Fuß im Bogen über die Kante führen. Die drei
         // Zielpunkte werden auch beim direkten Seitenwechsel gemischt.
         const arc = 4 * bank * (1 - bank);
         const z = .40 + s * .06 * both;
-        const swing = clamp(B.om * .08, -.06, .06);
         ft.multiplyScalar(1 - trick);
-        ft.addScaledVector(T1.set(s * (.025 + .04 * both), seat.y + .090 + (z - .40) * seat.slope, z), bank);
-        ft.addScaledVector(T1.set(s * (.28 + .24 * vt), seat.y + .15 + swing, 1.17 - .42 * vt), trail);
+        ft.addScaledVector(T1.set(s * (.025 + .04 * both), seat.y + .090 + (z - .40) * seat.slope, z), bank - planted);
+        ft.addScaledVector(T1.set(s * .025, supportY, supportZ), planted);
         ft.addScaledVector(T1.set(s * .90, seat.y + .22, .61), kick);
+        if (trail) catwalkLeg(cat, s, leg, ft, knee, trail);
         ft.x += s * .23 * arc;
         ft.y += .14 * arc;
-        knee.lerp(T1.set(s * .68, .25, -1), bank);
-        knee.lerp(T1.set(s * .5, -.8, -.3), trail);
+        knee.lerp(T1.set(s * .68, .25, -1), bank - planted);
+        knee.lerp(T1.set(s * .52, -Math.sin(cat.pitch.value), -Math.cos(cat.pitch.value)), planted);
         loose = lerp(loose, .95, trail + kick);
       }
-      limb(p['th' + i], p['sh' + i], at(s * .11, 0, 0), ft, LT, LS, knee); L.setFoot(i, s, loose);
+      limb(p['th' + i], p['sh' + i], leg, ft, LT, LS, knee); L.setFoot(i, s, loose);
       if (bank) p['foot' + i].quaternion.slerp(Q.setFromEuler(E.set(-Math.atan(seat.slope), -s * .06, 0, 'YXZ')), bank);
+      if (trail) p['foot' + i].quaternion.slerp(Q.setFromEuler(E.set(-cat.pitch.value - 1.15 - cat.ankle.value, -s * .21, -.18 * s - cat.sway.value, 'YXZ')), trail);
     }
   }
   setHand(i, gq, free, s) { // Hand bleibt am Griff oder folgt dem Unterarm

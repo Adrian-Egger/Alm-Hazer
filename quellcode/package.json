@@ -5,7 +5,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node wheelie-test.mjs && node speed-test.mjs"
+    "test": "node wheelie-test.mjs && node catwalk-test.mjs && node speed-test.mjs && node quest-test.mjs && node map-test.mjs"
   },
   "keywords": [],
   "author": "",

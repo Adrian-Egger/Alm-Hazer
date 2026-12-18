@@ -20,6 +20,8 @@ const LAKE = { x: 325, z: 190, r: 78 };
 // zwei grosse neue Taeler hinter den Bergen: Westtal und Suedtal
 export const WEST = { x: -1450, z: 120, r: 560, h: 14, ax: 0, az: -1 }, SUED = { x: 250, z: 1500, r: 520, h: 10, ax: 1, az: 0 };
 // Bergseen am Ende der Baeche
+// Gemeinsame Fläche für Asphalt, Kollision und Hangars am Flugplatz.
+const APRON = { halfWidth:110, front:12, back:43 };
 export const LAKES = [{ x: -1665, z: 578, r: 64 }, { x: -122, z: 1862, r: 58 }];
 const RIVERS = [
   { id: 'wildbach', w: 9, lake: 0, p: [[-1250, -1210], [-1262, -1030], [-1285, -850], [-1305, -670], [-1345, -515], [-1405, -390], [-1470, -285], [-1515, -175], [-1560, -60], [-1590, 60], [-1615, 180], [-1640, 300], [-1662, 420], [-1668, 530]] },
@@ -82,7 +84,7 @@ const ROADS = [
   { id: 'suedgerade', w: 10, type: 'asphalt', lin: true, p: [[20, 1200], [450, 1790]] },
   // Bergstrassen: Serpentinen den Almhang hinauf zu den Hochalmen
   { id: 'westberg', w: 6.4, type: 'asphalt', sm: 14, cap: .12, dead: true, p: [[-1640, -180], [-1645, -300], [-1610, -400], [-1520, -450], [-1490, -470], [-1488, -495], [-1510, -512], [-1760, -610], [-1790, -628], [-1792, -655], [-1768, -672], [-1520, -775], [-1492, -795], [-1490, -820], [-1512, -837], [-1760, -940], [-1790, -958], [-1792, -985], [-1768, -1002], [-1600, -1080], [-1560, -1125]] },
-  { id: 'suedberg', w: 6.4, type: 'asphalt', sm: 14, cap: .12, dead: true, p: [[597, 1490], [700, 1495], [800, 1505], [850, 1530], [880, 1620], [905, 1650], [930, 1652], [948, 1630], [1040, 1390], [1060, 1360], [1085, 1355], [1105, 1375], [1200, 1620], [1220, 1650], [1245, 1652], [1265, 1630], [1360, 1390], [1380, 1360], [1405, 1355], [1425, 1375], [1470, 1470], [1485, 1520]] },
+  { id: 'suedberg', w: 6.4, type: 'asphalt', sm: 14, cap: .12, dead: true, p: [[613, 1491], [700, 1495], [800, 1505], [850, 1530], [880, 1620], [905, 1650], [930, 1652], [948, 1630], [1040, 1390], [1060, 1360], [1085, 1355], [1105, 1375], [1200, 1620], [1220, 1650], [1245, 1652], [1265, 1630], [1360, 1390], [1380, 1360], [1405, 1355], [1425, 1375], [1470, 1470], [1485, 1520]] },
   // Hoehenstrassen ueber die Berge: verbinden alle Taeler, mit Tunnels durch die Gipfel
   { id: 'hoehwest', w: 6.8, type: 'asphalt', sm: 40, mx: .2, cap: .12, tun: 1, p: SATTEL[0].p },
   { id: 'hoehsued', w: 6.8, type: 'asphalt', sm: 40, mx: .2, cap: .12, tun: 1, p: SATTEL[1].p },
@@ -142,15 +144,47 @@ export class World {
       for (let i = 0; i < Math.min(s.length, 34 / j.st); i++) if (!s[i].j) s[i].j = j;
     }
   }
-  side(q, x, z, h) { return q.j ? lerp(q.j.plane(x, z), h, q.j.w(x, z)) : h; }
+  side(q, x, z, h) {
+    if (q.cross) {
+      const b = q.cross, dx = x - b.x, dz = z - b.z;
+      const plane = b.h + b.sl * (dx * b.dx + dz * b.dz);
+      return lerp(plane, h, sstep(5, 9, Math.abs(dx * b.dz - dz * b.dx)));
+    }
+    return q.j ? lerp(q.j.plane(x, z), h, q.j.w(x, z)) : h;
+  }
   mouth(j, x, z) { // Lage in der Einmuendung: Abstand vom Rand der Hauptstrasse und seitlich, sonst null
     const a = x - j.x, b = z - j.z; if (a * a + b * b > 420) return null; const t = a * j.ux + b * j.uz, o = a * j.vx + b * j.vz, k = t - (j.D0 - o * j.vn) / j.un; if (k < 0 || k > 9) return null; return Math.abs(o) < j.hw + this.flare(j, k) ? k : null;
   }
   flare(j, k) { const c = clamp(1 - k / j.R, 0, 1); return j.R ? j.R * (1 - Math.sqrt(1 - c * c)) * .9 : 0; }
   mouthH(j, x, z) { const t = clamp((x - j.x) * j.ux + (z - j.z) * j.uz, 0, 30) / j.st, i = Math.min(j.s.length - 2, t | 0); return lerp(j.plane(x, z), lerp(j.s[i].h, j.s[i + 1].h, Math.min(1, t - i)), j.w(x, z)); }
-  roadH0(x, z) { let h = this.roadH1(x, z); const f = Math.max(Math.abs(x - FELD.x) - FELD.w / 2, Math.abs(z - FELD.z) - FELD.d / 2); if (f < 46) h = lerp(this.feldH, h, sstep(2, 46, f));
+  roadH0(x, z) { let h = this.roadH1(x, z); const f = Math.max(Math.abs(x - FELD.x) - FELD.w / 2, Math.abs(z - FELD.z) - FELD.d / 2); if (f < 46) {
+      const extra = z>FELD.z ? (APRON.back-FELD.d/2+4)*sstep(160,APRON.halfWidth,Math.abs(x-FELD.x)) : 0;
+      h = lerp(this.feldH, h, sstep(2+extra, 46, f));
+    }
     if (Math.abs(x - BRUCH.x) < 140 && Math.abs(z - BRUCH.z) < 106) { const q = -bruchD(x, z); if (q > -4) { const s = q / 13, i = Math.floor(s), k = clamp(i + sstep(.52, .98, s - i), 0, 3); h = lerp(h, OST.h - BRUCH.t * k / 3, sstep(-4, 1, q)); } } return h; }
   roadH1(x, z) { const d = Math.max(Math.abs(x - PARK.x) - PARK.w / 2, Math.abs(z - PARK.z) - PARK.d / 2); const e = Math.max(Math.abs(x - KART.x) - KART.w / 2, Math.abs(z - KART.z) - KART.d / 2); let h = baseH(x, z); if (e < 26) h = lerp(this.kartH + Math.sin(x * .03) * .7 + Math.cos(z * .04) * .5, h, sstep(0, 26, e)); return lerp(this.parkH, h, sstep(4, 34, d)); }
+  // Der Waldweg quert die Höhenstraße. Beide Fahrbahnen brauchen dort
+  // dieselbe Ebene. Die Auffahrten laufen bis zu den nächsten Kurven aus.
+  forestCrossing(r, h) {
+    const road = this.roads.find(o => o.id === 'hoehwest');
+    let best = Infinity, at, q;
+    for (let i = 0; i < r.s.length; i++) {
+      const a = r.s[i];
+      for (const b of road.s) {
+        const d = (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+        if (d < best) { best = d; at = i; q = b; }
+      }
+    }
+    if (best > road.w ** 2) return;
+    const rise = q.h - h[at];
+    for (let i = 0; i < h.length; i++) {
+      const a = r.s[i], d = Math.abs(i - at) * r.step;
+      const plane = q.h + q.sl * ((a.x - q.x) * q.dx + (a.z - q.z) * q.dz);
+      const run = Math.min(235, (i < at ? at : h.length - 1 - at) * r.step - 22);
+      h[i] = lerp(plane, h[i] + rise * (1 - sstep(9, run, d)), sstep(9, 36, d));
+      if (d < 12) a.cross = q;
+    }
+  }
   profile() {
     const done = [];
     for (const r of this.roads) {
@@ -168,6 +202,11 @@ export class World {
         const m = r.cap * r.step, h0 = h[0], h1 = h[n - 1]; for (let i = 0; i < n; i++) { h[i] = clamp(h[i], h0 - m * i, h0 + m * i); if (!r.dead) h[i] = clamp(h[i], h1 - m * (n - 1 - i), h1 + m * (n - 1 - i)); }
         for (let k = 0; k < 3; k++) { for (let i = 1; i < n; i++) h[i] = clamp(h[i], h[i - 1] - m, h[i - 1] + m); for (let i = n - 2; i >= 0; i--) h[i] = clamp(h[i], h[i + 1] - m, h[i + 1] + m); }
         const g = h.slice(); for (let i = 3; i < n - 3; i++) { let q = 0; for (let j = -3; j <= 3; j++) q += g[i + j]; h[i] = q / 7; }
+      }
+      if (r.id === 'wald') this.forestCrossing(r, h);
+      if (r.id === 'zufahrt') {
+        // Die Parkplatte beginnt fünf Meter vor dem Ende der Zufahrt.
+        for (let i = 0; i < n; i++) h[i] = lerp(h[i], this.parkH, sstep(35, 7, (n - 1 - i) * r.step));
       }
       s.forEach((q, i) => { q.h = h[i]; const a = s[r.closed ? (i + n - 1) % n : Math.max(0, i - 1)], b = s[r.closed ? (i + 1) % n : Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z); q.dx = (b.x - a.x) / l; q.dz = (b.z - a.z) / l; q.hb = q.h; });
       if (r.tun) { // wo der Berg hoch genug darueber liegt, kommt ein Tunnel
@@ -203,6 +242,13 @@ export class World {
     }
     for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) if (Math.abs(i * CELL - HALF - PARK.x) < PARK.w / 2 + CELL && Math.abs(j * CELL - HALF - PARK.z) < PARK.d / 2 + CELL) H[j * M + i] = this.parkH - .16;
     for (let k = 0; k < H.length; k++) if (D[k] < 30) H[k] = lerp(RH[k] - .2, H[k], sstep(CW[k] < 20 ? 2.5 : 4.5, CW[k], D[k]));
+    // Der Hang am südlichen Rollfeld darf nicht in die Halle hineinragen.
+    for (let j=0;j<M;j++) {
+      const z=j*CELL-HALF-FELD.z;
+      if (z<APRON.front-CELL || z>APRON.back+CELL) continue;
+      for(let i=0;i<M;i++) if(Math.abs(i*CELL-HALF-FELD.x)<APRON.halfWidth+CELL)
+        H[j*M+i]=this.feldH-.1;
+    }
     // Gelaende sicher unter jede Fahrbahn druecken, auch wenn sie steil ist
     for (const r of this.roads) { const s = r.s, n = s.length, e = r.w / 2 + CELL * 1.25; for (let m = 0; m < n; m++) { const q = s[m], a = s[r.closed ? (m + n - 1) % n : Math.max(0, m - 1)], b = s[r.closed ? (m + 1) % n : Math.min(n - 1, m + 1)], g = (b.hb - a.hb) / (2 * r.step); for (let j = Math.ceil((q.z - e + HALF) / CELL); j <= (q.z + e + HALF) / CELL; j++) for (let i = Math.ceil((q.x - e + HALF) / CELL); i <= (q.x + e + HALF) / CELL; i++) { const dx = i * CELL - HALF - q.x, dz = j * CELL - HALF - q.z, al = dx * q.dx + dz * q.dz; if (dx * dx + dz * dz > e * e || Math.abs(al) > r.step + .6) continue; const k = j * M + i, t = q.hb + g * al - .2; if (H[k] > t) H[k] = t; } } }
   }
@@ -253,10 +299,13 @@ export class World {
     if (l) for (const [ri, i] of l) {
       const r = this.roads[ri], a = r.s[i], b = r.s[(i + 1) % r.s.length], ex = b.x - a.x, ez = b.z - a.z, t = clamp(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez), 0, 1);
       const d = Math.hypot(x - a.x - ex * t, z - a.z - ez * t) - r.w / 2;
-      if (d < best) { best = d; const sw = r.type === 'dirt' ? 2.4 : 1.2; if (d < sw) { let rh = lerp(a.h, b.h, t); if (a.j || b.j) rh = this.side(a.j ? a : b, x, z, rh); h = d < 0 ? rh : lerp(rh, this.terrain(x, z), d / sw); if (d < .3) type = r.type; } }
+      if (d < best) { best = d; const sw = r.type === 'dirt' ? 2.4 : 1.2; if (d < sw) { let rh = lerp(a.h, b.h, t); if (a.j || b.j || a.cross || b.cross) rh = this.side(a.j || a.cross ? a : b, x, z, rh); h = d < 0 ? rh : lerp(rh, this.terrain(x, z), d / sw); if (d < .3) type = r.type; } }
     }
     if (Math.abs(x - PARK.x) < PARK.w / 2 && Math.abs(z - PARK.z) < PARK.d / 2) { h = this.parkH; type = 'asphalt'; }
     for (const j of this.J) if (type !== 'asphalt' && j.R) { const k = this.mouth(j, x, z); if (k !== null) { h = this.mouthH(j, x, z); type = 'asphalt'; best = -.1; } }
+    if (Math.abs(x-FELD.x)<=APRON.halfWidth && z>=FELD.z+APRON.front && z<=FELD.z+APRON.back) {
+      h=this.feldH; type='asphalt';
+    }
     if (type === 'grass' && x > 780 && inBruch(x, z)) type = 'gravel';
     if (type === 'grass' && this.rdist(x, z) < .8) type = 'gravel'; // Bachbett und Seeufer
     let ramp = null;
@@ -389,10 +438,13 @@ export function buildScene(world, props, scene, q, trees) {
   world.forest = (x, z) => fbm(x / 90 + 31, z / 90 + 5, 3);
   for (let tj = 0; tj < N / T; tj++) for (let ti = 0; ti < N / T; ti++) {
     const far = (() => { const x = (ti + .5) * T * CELL - HALF, z = (tj + .5) * T * CELL - HALF; for (const r of world.roads) for (let i = 0; i < r.s.length; i += 6) if (Math.abs(r.s[i].x - x) < 235 && Math.abs(r.s[i].z - z) < 235) return false; return true; })(), st_ = far ? 2 : 1;
-    const n = T / st_ + 1, pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), cl = new Float32Array(n * n * 3), mud = new Float32Array(n * n), idx = [];
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const gi = ti * T + i * st_, gj = tj * T + j * st_, k = j * n + i, x = gi * CELL - HALF, z = gj * CELL - HALF, h = H[gj * M + gi], v = nrm(gi, gj);
-      pos.set([x, far && (!i || !j || i === n - 1 || j === n - 1) ? h - 2 : h, z], k * 3); nor.set([v.x, v.y, v.z], k * 3);
+    // Auch grobe Kacheln teilen sich jeden Randpunkt mit ihren Nachbarn.
+    // So bleiben die Nähte geschlossen, ohne das gesamte Fernfeld zu verfeinern.
+    const n = T / st_ + 1, count = n * n + (far ? 4 * (n - 1) : 0);
+    const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), cl = new Float32Array(count * 3), mud = new Float32Array(count), idx = [];
+    function point(k, i, j) {
+      const gi = ti * T + i * st_, gj = tj * T + j * st_, x = gi * CELL - HALF, z = gj * CELL - HALF, h = H[gj * M + gi], v = nrm(gi, gj);
+      pos.set([x, h, z], k * 3); nor.set([v.x, v.y, v.z], k * 3);
       const q = fbm(x / 60, z / 60, 3), fld = hash(Math.floor((x + z * .3) / 46), Math.floor((z - x * .3) / 62));
       col.copy(C.a).lerp(C.b, sstep(.35, .65, q)); if (h < 25) col.lerp(C.c, fld > .62 ? .5 : fld > .4 ? .18 : 0);
       if (world.forest(x, z) > .56) col.lerp(C.forest, .55);
@@ -402,7 +454,24 @@ export function buildScene(world, props, scene, q, trees) {
       const rd = world.RD[gj * M + gi]; if (rd < 6) col.lerp(C.kies, sstep(6, .5, rd) * .8);
       const d = world.D[gj * M + gi]; mud[k] = Math.max(sstep(2.5, -1, rd) * .55, sstep(3.2, .2, d) * .75, h < WATER + 1.6 ? sstep(WATER + 1.6, WATER + .3, h) : 0, world.forest(x, z) > .58 && h < 130 ? .24 : 0, x > 780 && inBruch(x, z) ? .95 : 0, Math.hypot(x - LAKE2.x, z - LAKE2.z) < LAKE2.r * 1.5 ? sstep(LAKE2.y + 1.5, LAKE2.y + .3, h) : 0);
       const s = .9 + hash(gi, gj) * .16; cl.set([col.r * s, col.g * s, col.b * s], k * 3);
-      if (i < n - 1 && j < n - 1) idx.push(k, k + n, k + 1, k + 1, k + n, k + n + 1);
+      return k;
+    }
+    let next = n * n;
+    function triangle(a, b, c, ab, ac) {
+      if (ab != null && ac != null) idx.push(a, ab, ac, ab, b, c, ab, c, ac);
+      else if (ab != null) idx.push(a, ab, c, ab, b, c);
+      else if (ac != null) idx.push(a, b, ac, ac, b, c);
+      else idx.push(a, b, c);
+    }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const k = point(j * n + i, i, j);
+      if (i === n - 1 || j === n - 1) continue;
+      triangle(k, k + n, k + 1,
+        far && i === 0 ? point(next++, i, j + .5) : null,
+        far && j === 0 ? point(next++, i + .5, j) : null);
+      triangle(k + n + 1, k + 1, k + n,
+        far && i === n - 2 ? point(next++, i + 1, j + .5) : null,
+        far && j === n - 2 ? point(next++, i + .5, j + 1) : null);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); g.setAttribute('mud', new THREE.BufferAttribute(mud, 1)); g.setIndex(idx);
     const m = new THREE.Mesh(g, tmat); m.receiveShadow = true; scene.add(m);
@@ -413,9 +482,9 @@ export function buildScene(world, props, scene, q, trees) {
 
   // ---- Strassen
   const an = (W, t) => { const n = TX[t].clone(); n.repeat.set(W / 2.2, 12 / 2.2); n.needsUpdate = true; return n; }, rmat = {}, road = r => { const k = r.kerb ? 'kerb' : r.w > 20 ? 'bahn' : r.type === 'asphalt' ? (r.w > 7 || r.id === 'hoch' ? 'line' : 'plain') : r.type; return rmat[k] ||= new THREE.MeshStandardMaterial({ map: r.type === 'asphalt' ? asphaltTex(k === 'bahn' ? 'line' : k, r.w) : earthTex(r.w, r.type === 'dirt'), normalMap: low ? null : an(r.w, r.type === 'asphalt' ? 'asphalt_n' : 'dirt_n'), roughness: r.type === 'asphalt' ? .84 : .97 }); };
-  world.roads.forEach((r, ri) => {
+  world.roads.forEach(r => {
     const s = r.s, n = s.length, p = [], uv = [], ix = [], nn = [], m = r.closed ? n + 1 : n; const tot = Math.round(r.len / 12), hw = r.w / 2;
-    for (let i = 0; i < m; i++) { const q = s[i % n], v = i / (m - 1) * tot, sk = r.type === 'dirt' ? 2.4 : .5, dn = q.hb - q.h - .3; for (const [o, dy, u] of [[-hw - sk, dn, -sk / r.w], [-hw, 0, 0], [0, 0, .5], [hw, 0, 1], [hw + sk, dn, 1 + sk / r.w]]) { const X = q.x - q.dz * o, Z = q.z + q.dx * o; let Y = q.h; if (q.j) { Y = world.side(q, X, Z, Y); if (Math.abs((X - q.j.q.x) * q.j.nx + (Z - q.j.q.z) * q.j.nz) < q.j.o.w / 2 - .1) Y -= .14; } p.push(X, Y + dy - (r.step < 3 ? 0 : ri * .006), Z); uv.push(u, v); const L = Math.hypot(q.sl, 1); nn.push(-q.dx * q.sl / L, 1 / L, -q.dz * q.sl / L); } if (i < m - 1) for (let k = 0; k < 4; k++) { const a = i * 5 + k; ix.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); } }
+    for (let i = 0; i < m; i++) { const q = s[i % n], v = i / (m - 1) * tot, sk = r.type === 'dirt' ? 2.4 : .5, dn = q.hb - q.h - .3; for (const [o, dy, u] of [[-hw - sk, dn, -sk / r.w], [-hw, 0, 0], [0, 0, .5], [hw, 0, 1], [hw + sk, dn, 1 + sk / r.w]]) { const X = q.x - q.dz * o, Z = q.z + q.dx * o; let Y = world.side(q, X, Z, q.h); if (q.j) { if (Math.abs((X - q.j.q.x) * q.j.nx + (Z - q.j.q.z) * q.j.nz) < q.j.o.w / 2 - .1) Y -= .04; } p.push(X, Y + dy - (q.cross ? .018 : r.id === 'zufahrt' ? .008 : 0), Z); uv.push(u, v); const L = Math.hypot(q.sl, 1); nn.push(-q.dx * q.sl / L, 1 / L, -q.dz * q.sl / L); } if (i < m - 1) for (let k = 0; k < 4; k++) { const a = i * 5 + k; ix.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
     const me = new THREE.Mesh(g, road(r)); me.receiveShadow = true; scene.add(me);
   });
@@ -536,7 +605,7 @@ export function buildScene(world, props, scene, q, trees) {
   const kinds = ['fichteA', 'fichteB', 'laubA', 'laubB'], HT = [14.6, 10.5, 11.6, 8.4], T4 = [[], [], [], []], want = [5200, 10500, 17000][q] * (SIZE / 2450) ** 2; let cnt = 0; // gleiche Dichte auf der groesseren Welt
   for (let i = 0; i < 141000 * (SIZE / 2450) ** 2 && cnt < want; i++) {
     const x = (R() - .5) * (SIZE - 30), z = (R() - .5) * (SIZE - 30), f = world.forest(x, z); if (f < .55 && R() > (f < .42 ? .012 : .07)) continue;
-    const i0 = Math.round((x + HALF) / CELL), j0 = Math.round((z + HALF) / CELL), hh = world.terrain(x, z); if (world.RD[j0 * M + i0] < 5 || world.D[j0 * M + i0] < 5.5 || world.TU[j0 * M + i0] && world.D[j0 * M + i0] < 22 || Math.abs(x - FELD.x) < FELD.w / 2 + 8 && Math.abs(z - FELD.z) < FELD.d / 2 + 6 || x > 780 && Math.abs(x - BRUCH.x) < BRUCH.w / 2 + 8 && Math.abs(z - BRUCH.z) < BRUCH.d / 2 + 8 || Math.hypot(x - LAKE2.x, z - LAKE2.z) < LAKE2.r * 1.6 && hh < LAKE2.y + 1.6) continue; if (hh < WATER + 2 || hh > 158 || nrm(i0, j0).y < .74) continue;
+    const i0 = Math.round((x + HALF) / CELL), j0 = Math.round((z + HALF) / CELL), hh = world.terrain(x, z); if (world.RD[j0 * M + i0] < 5 || world.D[j0 * M + i0] < 5.5 || world.TU[j0 * M + i0] && world.D[j0 * M + i0] < 22 || Math.abs(x - FELD.x) < FELD.w / 2 + 8 && Math.abs(z - FELD.z) < APRON.back + 4 || x > 780 && Math.abs(x - BRUCH.x) < BRUCH.w / 2 + 8 && Math.abs(z - BRUCH.z) < BRUCH.d / 2 + 8 || Math.hypot(x - LAKE2.x, z - LAKE2.z) < LAKE2.r * 1.6 && hh < LAKE2.y + 1.6) continue; if (hh < WATER + 2 || hh > 158 || nrm(i0, j0).y < .74) continue;
     if (Math.abs(x - PARK.x) < 72 && Math.abs(z - PARK.z) < 54 || Math.abs(x - KART.x) < KART.w / 2 && Math.abs(z - KART.z) < KART.d / 2 || !free(x, z, 4) || world.ramps.some(q => Math.hypot(q.x - x, q.z - z) < 12 || (a => a > -42 && a < 80 && Math.abs((x - q.x) * -q.fz + (z - q.z) * q.fx) < 7)((x - q.x) * q.fx + (z - q.z) * q.fz))) continue;
     const leaf = hh < 30 && R() < (f < .55 ? .6 : .14), k = (leaf ? 2 : 0) + (R() < .45 ? 1 : 0); T4[k].push({ x, y: hh - .12, z, yaw: R() * 6.3, s: .72 + R() * .55, sy: .9 + R() * .25, c: R() }); world.addCircle(x, z, leaf ? .26 : .24, hh + 6, 'baum'); cnt++;
   }
@@ -606,9 +675,19 @@ function buildField(world, scene, inst) {
   for (const s of [1, -1]) for (let i = 0; i < 8; i++) flat(s * 258, z0 - 9.6 + i * 2.75, 16, 1.25);
   const txt = (t, x, z, w, h, ry = -Math.PI / 2) => { const tx = canvasTex(512, 160, (g, W, H) => { g.fillStyle = '#e6e5de'; g.font = '800 130px "Barlow Condensed",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, W / 2, H / 2 + 6); }, false), q = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: .8 })); q.position.set(x, y + .026, z); q.rotation.y = ry; scene.add(q); };
   flat(-212, z0, .7, 22); txt('START', -206, z0, 12, 4); flat(188, z0, .7, 22); flat(190, z0, .7, 22); txt('ZIEL', 181, z0, 12, 4); for (const d of [100, 200, 300]) { flat(-212 + d, z0, .25, 22); txt(d + ' m', -216 + d, z0 + 7.4, 5, 2); }
+  // Betonvorfeld und Standplatzmarkierungen
+  const apron = new THREE.BoxGeometry(2*APRON.halfWidth,.23,APRON.back-APRON.front);
+  add(apron,M('#74777b'),FELD.x,y-.115,z0+(APRON.back+APRON.front)/2);
+  const gold = M('#ffc941');
+  for(const x of [-92,-58,-28,24,58,88]){
+    flat(x,z0+16,.16,7,gold);
+    flat(x,z0+19.5,4,.16,gold);
+  }
+  flat(0,z0+14,2*APRON.halfWidth,.18,gold);
   // Hangars
   const tin = M('#9aa3a8', .55, .5), dark = M('#23272b', .9), wall = M('#c9ccc8', .8); for (const [x, c] of [[-92, '#b3262c'], [-58, '#2c4f7c'], [58, '#3f6b47']]) {
     const z = z0 + 27, W = 11, D = 18, roof = add(new THREE.CylinderGeometry(W, W, D, 24, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).scale(1, .62, 1), new THREE.MeshStandardMaterial({ color: c, roughness: .6, metalness: .3, side: THREE.DoubleSide }), x, y, z + 4);
+    add(new THREE.CircleGeometry(W,24,0,Math.PI).scale(1,.62,1),wall,x,y,z+4+D/2-.05);
     add(new THREE.CircleGeometry(W, 24, 0, Math.PI).scale(1, .62, 1), wall, x, y, z + 4 - D / 2 + .05, Math.PI); add(new THREE.BoxGeometry(13, 4.6, .1), dark, x, y + 2.3, z + 4 - D / 2 - .03); for (const q of [-1, 1]) add(new THREE.BoxGeometry(3.4, 4.6, .16), tin, x + q * 4.9, y + 2.3, z + 4 - D / 2 - .12); world.addBox(x, z + 4, 0, W, D / 2, y + 6, 'haus');
   }
   // Kleinflugzeuge aus einfachen Teilen

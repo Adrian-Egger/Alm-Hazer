@@ -18,13 +18,20 @@ if (fs.existsSync('assets')){
   const current=JSON.parse(fs.readFileSync('src/sizes.js','utf8').split('export default ')[1].split(';')[0]);
   fs.writeFileSync('src/sizes.js','export default '+JSON.stringify({...current,...sizes})+';\n');
 }
-fs.copyFileSync('garage.html','../Spiel starten.html');
+// Schrift und Lizenz mitliefern, damit das Menü auch offline gleich aussieht.
+const fontDir = 'node_modules/@expo-google-fonts/barlow-condensed/';
+const fonts = ['500Medium','700Bold','800ExtraBold_Italic','900Black_Italic'].map(name => {
+  const data = fs.readFileSync(fontDir + name + '/BarlowCondensed_' + name + '.ttf', 'base64');
+  return `@font-face{font-family:"Barlow Condensed";font-weight:${name.slice(0,3)};font-style:${name.endsWith('Italic')?'italic':'normal'};src:url(data:font/ttf;base64,${data}) format("truetype")}`;
+}).join('\n');
+const css = '/*\n'+fs.readFileSync(fontDir+'LICENSE_FONT','utf8')+'\n*/\n'+fonts+'\n'+fs.readFileSync('menu.css','utf8');
+const template = fs.readFileSync('garage.html','utf8').replace('/*GARAGE_CSS*/',()=>css);
+fs.writeFileSync('../Spiel starten.html', template);
 let src=fs.readFileSync('src/main.js','utf8');
-if(dev)src+='\nwindow.qa={getBike,select,choose,ride,garage,IDS,ready,save,cam,scene,V,I,get mode(){return mode},get view(){return view},get B(){return B},shopOpen,fitBike,shop,renderer,GP};';
+if(dev)src+='\nwindow.qa={getBike,select,choose,ride,garage,IDS,ready,save,cam,scene,V,I,get mode(){return mode},get view(){return view},get B(){return B},shopOpen,fitBike,shop,renderer,GP,quests,menu,spawn};';
 await build({stdin:{contents:src,resolveDir:process.cwd()+'/src',sourcefile:'main.js'},bundle:true,minify:true,format:'iife',outfile:'../game.js'});
 if (process.argv.includes('--single')) {
-  // Für den Doppelklick ohne Begleitdateien genügen die lokalen Systemschriften.
-  let html = fs.readFileSync('garage.html', 'utf8').replace(/<link [^>]*fonts\.googleapis\.com[^>]*>/, '');
+  let html = template;
   for (const asset of ['daten.js', 'game.js']) {
     const js = fs.readFileSync('../' + asset, 'utf8');
     if (/<\/script/i.test(js)) throw Error('Unerwartetes Script-Ende in ' + asset);
