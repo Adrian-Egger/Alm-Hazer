@@ -22,4 +22,14 @@ fs.copyFileSync('garage.html','../Spiel starten.html');
 let src=fs.readFileSync('src/main.js','utf8');
 if(dev)src+='\nwindow.qa={getBike,select,choose,ride,garage,IDS,ready,save,cam,scene,V,I,get mode(){return mode},get view(){return view},get B(){return B},shopOpen,fitBike,shop,renderer,GP};';
 await build({stdin:{contents:src,resolveDir:process.cwd()+'/src',sourcefile:'main.js'},bundle:true,minify:true,format:'iife',outfile:'../game.js'});
+if (process.argv.includes('--single')) {
+  // Für den Doppelklick ohne Begleitdateien genügen die lokalen Systemschriften.
+  let html = fs.readFileSync('garage.html', 'utf8').replace(/<link [^>]*fonts\.googleapis\.com[^>]*>/, '');
+  for (const asset of ['daten.js', 'game.js']) {
+    const js = fs.readFileSync('../' + asset, 'utf8');
+    if (/<\/script/i.test(js)) throw Error('Unerwartetes Script-Ende in ' + asset);
+    html = html.replace(`<script src="${asset}"></script>`, () => `<script>\n${js}\n</script>`);
+  }
+  fs.writeFileSync('../Alm-Hazer-Wheelies.html', html);
+}
 console.log('Build OK',dev);

@@ -4,7 +4,9 @@ import { ignition } from './engine.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { World, buildScene, loadTextures, makeSky, bake, vcMat, glossMat, clamp, lerp, sstep, rng, SIZE, HALF, N, CELL, WATER, PARK, LAKE2, FELD } from './world.js';
-import { Bike, BikeView, SPECS } from './bike.js';
+import { Bike, BikeView, SPECS, TIPPING_ANGLE } from './bike.js';
+import { isWheelie, WHEELIE_TRICKS } from './wheelie.js';
+import { setupRideFocus } from './ride-focus.js';
 import SIZES from './sizes.js';
 import { slotsOf, FARBEN, areaOf, AREAS, STOCK, SHINE, PAINT, price, fitOf, owns, psOf, specOf, toneOf, paintOf, coinsFor, paint, mount } from './tuning.js';
 import { Leute, loadLeute } from './leute.js';
@@ -39,7 +41,7 @@ async function load(n) {
 }
 const exhaustFX = new ExhaustFX();
 const sound = new Sound(), bang = new Bang(), two = new TwoPop(), flames = new Flames(scene); let leute = null, world, B, V = {}, view, S, sun, cars = [], bells = [], mode = 'load', ready;
-const I = { steer: 0, gas: 0, brake: 0, rear: 0, body: 0 };
+const I = { steer: 0, gas: 0, brake: 0, rear: 0, body: 0, scrape: false };
 
 ready = (async () => {
   await Promise.all([load('props'), load('rider'), load('trees'), loadLeute().catch(e => console.error(e)), loadTextures(), loadSound('fx').catch(() => { }), loadSound(soundKey(save.bike)).catch(() => { }), load(save.bike), document.fonts?.load('italic 800 40px "Barlow Condensed"').catch(() => { })]); $('msg').textContent = 'Straßen werden asphaltiert';
@@ -93,15 +95,20 @@ const POSE = { super: ['Superman', 900], nohand: ['No Hander', 450], heel: ['Hee
 const T = {
   list: [], mult: 0, sum: 0, timer: 0, act: {}, pose: {},
   add(n, p, key) { this.sum += p; const l = this.list.find(q => q.n === n); if (l) l.k++; else this.list.push({ n, k: 1 }); this.mult = Math.min(12, this.mult + 1); this.timer = 2.6; this.draw(); },
-  run(key, on, d, dt) { const a = this.act[key]; if (on) { if (!a) this.act[key] = { d, t: dt }; else { a.d += d; a.t += dt; } this.timer = 2.6; return null; } if (a) { a.off = (a.off || 0) + dt; if (a.off > .18) { delete this.act[key]; return a; } } return null; },
+  run(key, on, d, dt) { const a = this.act[key]; if (on) { if (!a) this.act[key] = { d, t: dt }; else { a.d += d; a.t += dt; a.off = 0; } this.timer = 2.6; return null; } if (a) { a.off = (a.off || 0) + dt; if (a.off > .18) { delete this.act[key]; return a; } } return null; },
   end(key, a) {
+    if (key === 'w' && a.d > 5 && a.tricks) {
+      for (const id of a.tricks) this.add(...WHEELIE_TRICKS[id]);
+    }
     const m = Math.round(a.d); if (key === 'w') coins(coinsFor(a.d)); if (key === 'k') coins(Math.round(a.d / 3)); if (key === 'w' && a.d > 5) { this.add(`Wheelie ${m} m`, a.d * 9 + (a.d > 100 ? a.d * 6 : 0)); rec('wheelie', a.d); if (m >= 50) goal('w50'); if (m >= 200) goal('w200'); }
     if (key === 'k' && a.d > 1) { this.add(`Geschliffen ${m} m`, 200 + a.d * 32); rec('schliff', a.d); if (a.d >= 10) goal('sch'); if (a.d >= 50) goal('sch50'); }
     if (key === 's' && a.d > 1.5) { this.add(`Stoppie ${m} m`, a.d * 55); rec('stoppie', a.d); if (a.d >= 8) goal('st'); } if (key === 'd' && a.d > 6) { this.add(`Drift ${m} m`, a.d * 14); rec('drift', a.d); if (m >= 40) goal('dr'); }
   },
   step(dt) {
     if (B.crash) return; const v = B.speed, A = this.act;
-    for (const [k, on] of [['w', B.wh && B.P - B.Ps > .22 && v > 3], ['k', B.scr > 0 && v > 1.5], ['s', !B.air && B.stop > .13 && v > 1], ['d', !B.air && Math.abs(B.beta) > .2 && v > 6]]) { const e = this.run(k, on, v * dt, dt); if (e) this.end(k, e); }
+    for (const [k, on] of [['w', isWheelie(B)], ['k', B.scr > 0 && v > 1.5], ['s', !B.air && B.stop > .13 && v > 1], ['d', !B.air && Math.abs(B.beta) > .2 && v > 6]]) { const e = this.run(k, on, v * dt, dt); if (e) this.end(k, e); }
+    // Jede sauber gehaltene Figur zählt einmal pro Wheelie zur Combo.
+    if (A.w && B.stunt.key && B.stunt.age >= .35) (A.w.tricks ??= new Set()).add(B.stunt.key);
     if (this.timer > 0 && !B.air && !A.w && !A.s && !A.d) { this.timer -= dt; if (this.timer <= 0) this.bank(); } this.draw();
   },
   land(L) {
@@ -114,8 +121,9 @@ const T = {
   lose() { if (this.total() > 40) $('combo').classList.add('lost'); setTimeout(() => $('combo').classList.remove('lost', 'on'), 900); this.clear(); },
   clear() { this.list = []; this.mult = 0; this.sum = 0; this.timer = 0; this.act = {}; this.pose = {}; this.last = ''; },
   draw() {
-    const A = this.act, live = A.k ? `Schleift ${A.k.d | 0} m` : A.w ? `Wheelie ${A.w.d | 0} m` : A.s ? `Stoppie ${A.s.d.toFixed(1).replace('.', ',')} m` : A.d ? `Drift ${A.d.d | 0} m` : B.air && B.airT > .45 ? (Math.abs(B.flip) > 4.2 ? (B.flip > 0 ? 'Backflip' : 'Frontflip') : B.pose > .3 ? POSE[B.poseK][0] : `Luft ${B.airT.toFixed(1).replace('.', ',')} s`) : ''; const s = this.total(); const el = $('combo'); if (!live && !this.sum) { if (!el.classList.contains('ok') && !el.classList.contains('lost')) el.classList.remove('on'); return; } if (A.w && A.w.d < 4 && !this.sum) return; el.classList.add('on'); el.classList.remove('ok', 'lost');
-    $('cl').textContent = [...this.list.slice(-3).map(q => q.n + (q.k > 1 ? ` ×${q.k}` : '')), live].filter(Boolean).join('  +  '); $('cp').textContent = fmt(s); $('cm').textContent = '×' + Math.max(1, this.mult + (live ? 1 : 0)); $('ct').style.width = clamp(this.timer / 2.6, 0, 1) * 100 + '%';
+    const A = this.act, live = A.k ? `Schleift ${A.k.d | 0} m` : A.w ? `Wheelie ${A.w.d | 0} m` : A.s ? `Stoppie ${A.s.d.toFixed(1).replace('.', ',')} m` : A.d ? `Drift ${A.d.d | 0} m` : B.air && B.airT > .45 ? (Math.abs(B.flip) > 4.2 ? (B.flip > 0 ? 'Backflip' : 'Frontflip') : B.pose > .3 ? POSE[B.poseK][0] : `Luft ${B.airT.toFixed(1).replace('.', ',')} s`) : ''; const s = this.total(); const el = $('combo'); if (!live && !this.sum) { if (!el.classList.contains('ok') && !el.classList.contains('lost')) el.classList.remove('on'); return; } if (A.w && A.w.d < 4 && !this.sum && !B.stunt.key) return; el.classList.add('on'); el.classList.remove('ok', 'lost');
+    const trick = A.w && B.stunt.key ? WHEELIE_TRICKS[B.stunt.key][0] : '';
+    $('cl').textContent = [...this.list.slice(-3).map(q => q.n + (q.k > 1 ? ` ×${q.k}` : '')), live, trick].filter(Boolean).join('  +  '); $('cp').textContent = fmt(s); $('cm').textContent = '×' + Math.max(1, this.mult + (live ? 1 : 0)); $('ct').style.width = clamp(this.timer / 2.6, 0, 1) * 100 + '%';
   }
 };
 // ---------------------------------------------------------------- Rundenzeit auf Kartbahn und Crossstrecke
@@ -141,17 +149,73 @@ function goal(id) { if (save.done.includes(id)) return; save.done.push(id); coin
 let tq = []; function toast(t) { tq.push(t); if (tq.length === 1) next(); } function next() { const e = $('toast'); if (!tq.length) return; e.textContent = tq[0]; e.classList.add('on'); setTimeout(() => { e.classList.remove('on'); setTimeout(() => { tq.shift(); next(); }, 250); }, 2300); }
 
 // ---------------------------------------------------------------- Eingabe
-const K = {}, touch = {}; const code = e => e.code; let drag = null, look = 0, lookT = 0;
-addEventListener('keydown', e => { if (mode === 'load') return; if (['INPUT','SELECT'].includes(e.target.tagName)) return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Enter', 'NumpadEnter'].includes(code(e)) && !(e.target.tagName === 'BUTTON' && mode !== 'ride')) e.preventDefault(); if (e.repeat) return; K[code(e)] = 1; if (mode === 'garage') { if (shop.on) { if (code(e) === 'Escape') $('back').click(); return; } if (code(e) === 'ArrowLeft') swap(-1); if (code(e) === 'ArrowRight') swap(1); if (code(e) === 'Enter' && e.target.tagName !== 'BUTTON') ride(); return; } if (mode === 'ride') { if (code(e) === 'KeyR') respawn(); if (code(e) === 'Enter' || code(e) === 'NumpadEnter') gear(1); if (code(e) === 'ShiftRight') gear(-1); if (code(e) === 'KeyG') manual(!B.man); if (code(e) === 'KeyC') camMode = (camMode + 1) % 3; if (code(e) === 'KeyM') snd(); if (code(e) === 'Escape' || code(e) === 'KeyP') garage(); if (code(e) === 'KeyH') $('help').classList.toggle('on'); } });
-addEventListener('keyup', e => { K[code(e)] = 0; }); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
-$('c').addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, l: look }; }); addEventListener('pointermove', e => { if (drag) { look = drag.l - (e.clientX - drag.x) * .006; lookT = 2; } }); addEventListener('pointerup', e => { if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) pick(e); drag = null; }); addEventListener('pointercancel', () => drag = null);
+const K = {}, touch = {};
+let drag = null, look = 0, lookT = 0;
+const rideFocus = setupRideFocus({
+  riding: () => mode === 'ride', garage, sound, toast,
+  clearInput() {
+    for (const k in K) K[k] = 0;
+    for (const k in touch) touch[k] = 0;
+    document.querySelectorAll('[data-t].dn').forEach(b => b.classList.remove('dn'));
+    Object.assign(I, {steer:0, gas:0, brake:0, rear:0, body:0, scrape:false, pose:''});
+    drag = null; look = lookT = 0;
+  },
+  turn(dx, reset) {
+    drag = null;
+    look = reset ? 0 : look - dx * .004;
+    lookT = reset ? 0 : 1.5;
+  }
+});
+addEventListener('keydown', e => {
+  if (mode === 'load' || rideFocus.handleKey(e)) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || ['INPUT','SELECT'].includes(e.target.tagName)) return;
+  const key = e.code, digit = /^(Digit|Numpad)[1-4]$/.test(key);
+  if (mode === 'ride' && digit || ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD','Enter','NumpadEnter'].includes(key) && !(e.target.tagName === 'BUTTON' && mode !== 'ride')) e.preventDefault();
+  if (e.repeat) return;
+  K[key] = 1;
+  if (mode === 'garage') {
+    if (shop.on) { if (key === 'Escape') $('back').click(); return; }
+    if (key === 'ArrowLeft') swap(-1);
+    if (key === 'ArrowRight') swap(1);
+    if (key === 'Enter' && e.target.tagName !== 'BUTTON') ride();
+    return;
+  }
+  if (mode !== 'ride') return;
+  if (digit) B.stunt.toggle(Number(key.at(-1)), B);
+  if (key === 'KeyR') respawn();
+  if (key === 'Enter' || key === 'NumpadEnter') gear(1);
+  if (key === 'ShiftRight') gear(-1);
+  if (key === 'KeyG') manual(!B.man);
+  if (key === 'KeyC') camMode = (camMode + 1) % 3;
+  if (key === 'KeyM') snd();
+  if (key === 'Escape' || key === 'KeyP') garage();
+  if (key === 'KeyH') $('help').classList.toggle('on');
+});
+addEventListener('keyup', e => { K[e.code] = 0; });
+$('c').addEventListener('pointerdown', e => {
+  if (e.button !== 0 || rideFocus.locked || rideFocus.paused) return;
+  drag = { x: e.clientX, y: e.clientY, l: look };
+});
+addEventListener('pointermove', e => {
+  if (drag) { look = drag.l - (e.clientX - drag.x) * .006; lookT = 2; }
+});
+addEventListener('pointerup', e => {
+  if (e.button !== 0) return;
+  if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) pick(e);
+  drag = null;
+});
+addEventListener('pointercancel', () => drag = null);
 document.querySelectorAll('[data-t]').forEach(b => { const k = b.dataset.t, s = v => e => { e.preventDefault(); e.stopPropagation(); touch[k] = v; b.classList.toggle('dn', !!v); if (v) try { b.setPointerCapture(e.pointerId); } catch { } }; b.addEventListener('pointerdown', s(1)); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, s(0)); b.addEventListener('contextmenu', e => e.preventDefault()); });
+document.querySelector('[data-t="trick"]')?.addEventListener('pointerdown', () => {
+  if (mode === 'ride' && isWheelie(B)) B.stunt.toggle(1, B);
+});
 // Schalten: der erste Druck stellt auf Hand um, G holt die Automatik zurueck
 function manual(on) { B.man = save.man = on; B.want = 0; store(); document.body.classList.toggle('man', on); toast(on ? 'Selber schalten: Enter rauf, Shift rechts runter' : 'Automatik'); }
 function gear(d) { if (B.spec.auto) return toast(B.spec.name+' schaltet von selber'); if (!B.man) manual(true); if (B.crash) return; B.want = clamp((B.want || 0) + d, -5, 5); }
 let padBtn = {}; function readInput() {
   const k = c => K[c] ? 1 : 0; let st = Math.max(k('KeyD'), k('ArrowRight'), touch.r || 0) - Math.max(k('KeyA'), k('ArrowLeft'), touch.l || 0), g = Math.max(k('KeyW'), touch.gas || 0), b = Math.max(k('KeyS'), touch.br || 0), r = Math.max(k('Space'), touch.rear || 0), bo = Math.max(k('ArrowDown'), k('ShiftLeft'), touch.back || 0) - Math.max(k('ArrowUp'), touch.fw || 0), p = k('KeyE') ? 'super' : k('KeyQ') ? 'nohand' : k('KeyF') ? 'heel' : k('KeyX') ? 'nacnac' : touch.trick ? 'super' : '';
   const gp = navigator.getGamepads?.()?.[0] || null; if (gp) { const z = v => Math.abs(v) < .14 ? 0 : v, q = i => gp.buttons[i]?.value || 0, hit = i => { const d = q(i) > .5, h = d && !padBtn[i]; padBtn[i] = d; return h; }; st = st || z(gp.axes[0]); bo = bo || z(gp.axes[3] || 0) || z(gp.axes[1] || 0) * (B.air ? 1 : .0); g = Math.max(g, q(7)); b = Math.max(b, q(6)); r = Math.max(r, q(0)); if (!p) p = q(2) > .5 ? 'super' : q(1) > .5 ? 'nohand' : q(3) > .5 ? 'heel' : q(5) > .5 ? 'nacnac' : ''; if (mode === 'ride') { if (hit(8)) respawn(); if (hit(9)) garage(); if (hit(11)) camMode = (camMode + 1) % 3; } else if (mode === 'garage') { if (hit(14)) swap(-1); if (hit(15)) swap(1); if (hit(0)) ride(); } }
+  I.scrape = !!k('KeyV');
   if (testIn) Object.assign(I, testIn); else { I.steer = st; I.gas = g; I.brake = b; I.rear = r; I.body = clamp(bo, -1, 1); I.pose = p; }
 }
 let testIn = null, camMode = 0;
@@ -238,12 +302,12 @@ function showBars() {
 }
 function swap(d) { if(!shop.on) choose(IDS[(IDS.indexOf(want || save.bike) + d + IDS.length) % IDS.length]); }
 const GP = {}; let gt = 0;
-function garage() { B.man = !!save.man; if (mode === 'ride') { last = { x: B.x, z: B.z }; if (T.act.w) T.end('w', T.act.w); T.bank(); } shopOpen(false); $('c2').textContent = fmt(save.coins); mode = 'garage'; riderPreview(); document.body.className = 'garage'; if (GP.x === undefined) { Object.assign(GP, spawnAt(34, 160)); } B.reset(GP.x, GP.z, GP.yaw); I.gas = I.steer = I.brake = I.rear = I.body = 0; $('goals').innerHTML = GOALS.map(([id, t]) => `<li class="${save.done.includes(id) ? 'd' : ''}">${t}</li>`).join(''); $('gs').textContent = `${save.done.length} von ${GOALS.length}`; const R = save.rec; $('rec').innerHTML = [['Punkte', fmt(save.pts)], ['Beste Combo', fmt(save.best)], ['Wheelie', fmt(R.wheelie || 0) + ' m'], ['Geschliffen', fmt(R.schliff || 0) + ' m'], ['Sprung', fmt(R.sprung || 0) + ' m'], ['Drift', fmt(R.drift || 0) + ' m'], ['Glocken', `${save.bells.length} von 15`], ['Kartbahn', R.kart ? sec(R.kart) : 'offen'], ['Cross', R.cross ? sec(R.cross) : 'offen'], ['400 Meter', R.drag ? R.drag.toFixed(2).replace('.', ',') + ' s' : 'offen']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); }
+function garage() { rideFocus.stop(); B.man = !!save.man; if (mode === 'ride') { last = { x: B.x, z: B.z }; if (T.act.w) T.end('w', T.act.w); T.bank(); } shopOpen(false); $('c2').textContent = fmt(save.coins); mode = 'garage'; riderPreview(); document.body.className = 'garage'; if (GP.x === undefined) { Object.assign(GP, spawnAt(34, 160)); } B.reset(GP.x, GP.z, GP.yaw); I.gas = I.steer = I.brake = I.rear = I.body = 0; $('goals').innerHTML = GOALS.map(([id, t]) => `<li class="${save.done.includes(id) ? 'd' : ''}">${t}</li>`).join(''); $('gs').textContent = `${save.done.length} von ${GOALS.length}`; const R = save.rec; $('rec').innerHTML = [['Punkte', fmt(save.pts)], ['Beste Combo', fmt(save.best)], ['Wheelie', fmt(R.wheelie || 0) + ' m'], ['Geschliffen', fmt(R.schliff || 0) + ' m'], ['Sprung', fmt(R.sprung || 0) + ' m'], ['Drift', fmt(R.drift || 0) + ' m'], ['Glocken', `${save.bells.length} von 15`], ['Kartbahn', R.kart ? sec(R.kart) : 'offen'], ['Cross', R.cross ? sec(R.cross) : 'offen'], ['400 Meter', R.drag ? R.drag.toFixed(2).replace('.', ',') + ' s' : 'offen']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); }
 let last = null; function ride(where) {
   if(shop.on)return;
   if(want!==save.bike) {const id=want; getBike(id).then(()=>{if(mode==='garage'&&want===id&&save.bike===id)ride(where);}).catch(()=>{});return;}
   if(locked(save,save.bike)){access(save.bike);return;}
-  shopOpen(false); view.r.visible=true; $('coins').textContent = fmt(save.coins); sound.start(); if (sound.ready) sound.ready.then(() => sound.ignite()); const p = where === 'park' ? { x: PARK.x - 52, z: PARK.z - 26.5, yaw: -Math.PI / 2 } : where === 'kart' || where === 'cross' ? (() => { const q = world.roads.find(r => r.id === where).s.at(where === 'kart' ? -6 : -11); return { x: q.x, z: q.z, yaw: Math.atan2(-q.dx, -q.dz) }; })() : where === 'feld' ? { x: -218, z: FELD.z + 3, yaw: -Math.PI / 2 } : where === 'ost' ? spawnAt(960, -122) : where === 'alm' ? spawnAt(15, -350) : spawnAt(-14, 154); B.reset(p.x, p.z, p.yaw); mode = 'ride'; document.body.className = 'ride'; document.activeElement?.blur(); camY = null; look = 0; T.clear(); $('combo').classList.remove('on', 'ok', 'lost'); $('why').classList.remove('on'); $('pts').textContent = fmt(save.pts); $('bells').textContent = save.bells.length; if (!save.seen) { save.seen = 1; store(); $('help').classList.add('on'); setTimeout(() => $('help').classList.remove('on'), 9000); } }
+  shopOpen(false); view.r.visible=true; $('coins').textContent = fmt(save.coins); sound.start(); if (sound.ready) sound.ready.then(() => sound.ignite()); const p = where === 'park' ? { x: PARK.x - 52, z: PARK.z - 26.5, yaw: -Math.PI / 2 } : where === 'kart' || where === 'cross' ? (() => { const q = world.roads.find(r => r.id === where).s.at(where === 'kart' ? -6 : -11); return { x: q.x, z: q.z, yaw: Math.atan2(-q.dx, -q.dz) }; })() : where === 'feld' ? { x: -218, z: FELD.z + 3, yaw: -Math.PI / 2 } : where === 'ost' ? spawnAt(960, -122) : where === 'alm' ? spawnAt(15, -350) : spawnAt(-14, 154); B.reset(p.x, p.z, p.yaw); mode = 'ride'; document.body.className = 'ride'; rideFocus.start(); camY = null; look = 0; T.clear(); $('combo').classList.remove('on', 'ok', 'lost'); $('why').classList.remove('on'); $('pts').textContent = fmt(save.pts); $('bells').textContent = save.bells.length; if (!save.seen) { save.seen = 1; store(); $('help').classList.add('on'); setTimeout(() => $('help').classList.remove('on'), 9000); } }
 function respawn() { const p = Math.abs(B.x - PARK.x) < PARK.w / 2 && Math.abs(B.z - PARK.z) < PARK.d / 2 ? { x: PARK.x - 52, z: PARK.z - 26.5, yaw: -Math.PI / 2 } : spawnAt(B.x, B.z); T.lose(); B.reset(p.x, p.z, p.yaw); camY = null; $('why').classList.remove('on'); }
 function snd() { $('snd').textContent = sound.toggle() ? 'Ton aus' : 'Ton an'; }
 $('go').onclick = () => ride(); $('go2').onclick = () => ride('park'); $('go3').onclick = () => ride('alm'); $('go4').onclick = () => ride('kart'); $('go5').onclick = () => ride('cross'); $('go6').onclick = () => ride('feld'); $('go7').onclick = () => ride('ost'); $('ql').textContent = 'Grafik: ' + QN[QL]; $('ql').onclick = () => { try { localStorage.setItem('gatsch-q', (QL + 1) % 3); } catch { } $('ql').textContent = 'Wird neu geladen'; location.reload(); }; $('prev').onclick = () => swap(-1); $('next').onclick = () => swap(1); $('menu').onclick = garage; $('snd').onclick = snd; $('rst').onclick = respawn; $('cam').onclick = () => camMode = (camMode + 1) % 3; $('hb').onclick = () => $('help').classList.toggle('on'); document.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { select(b.dataset.b); B.reset(GP.x, GP.z, GP.yaw); });
@@ -326,7 +390,7 @@ function events() {
 let camY = null, camX = 0, camZ = 0, cy = 0, shake = 0, fov = 58; const vA = new THREE.Vector3(), vB = new THREE.Vector3();
 function camera(dt) {
   const f = B.fwd(), v = B.speed;
-  if (mode === 'garage') { gt += dt; const nar = innerWidth < 820, a = shop.on && !drag ? B.yaw + (shop.tab === 'teile' ? 1.18 : 1.5) + look + Math.sin(gt * .25) * (shop.tab === 'teile' ? .16 : .5) : B.yaw + 1.98 + look * (shop.on ? 1 : 0) + Math.sin(gt * .22) * .4, d = (nar ? (innerWidth < innerHeight * .7 ? 6.6 : 4.6) : 3.7) * (shop.on && shop.tab === 'teile' ? .82 : 1); const tx = B.x + f.x * .75, tz = B.z + f.z * .75, ty = B.y + (nar ? (innerWidth < innerHeight * .7 ? -.15 : .25) : .72); cam.position.set(tx + Math.sin(a) * d, B.y + 1.0, tz + Math.cos(a) * d); cam.position.y = Math.max(cam.position.y, world.ground(cam.position.x, cam.position.z).h + .5); cam.fov = 42; cam.updateProjectionMatrix(); cam.lookAt(tx, ty, tz); if (!nar) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * .14, 0, innerWidth, innerHeight); else cam.clearViewOffset(); return; }
+  if (mode === 'garage') { gt += dt; const nar = innerWidth < 820, a = shop.on ? B.yaw + (shop.tab === 'teile' ? 1.18 : 1.5) + look + Math.sin(gt * .25) * (shop.tab === 'teile' ? .16 : .5) : B.yaw + (B.spec.angelEye ? 2.26 : 1.98) + look + Math.sin(gt * .22) * .4, d = (nar ? (innerWidth < innerHeight * .7 ? 6.6 : 4.6) : 3.7) * (shop.on && shop.tab === 'teile' ? .82 : 1); const tx = B.x + f.x * .75, tz = B.z + f.z * .75, ty = B.y + (nar ? (innerWidth < innerHeight * .7 ? -.15 : .25) : .72); cam.position.set(tx + Math.sin(a) * d, B.y + 1.0, tz + Math.cos(a) * d); cam.position.y = Math.max(cam.position.y, world.ground(cam.position.x, cam.position.z).h + .5); cam.fov = 42; cam.updateProjectionMatrix(); cam.lookAt(tx, ty, tz); if (!nar) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * .14, 0, innerWidth, innerHeight); else cam.clearViewOffset(); return; }
   cam.clearViewOffset(); const tgt = B.crash ? vA.copy(B.bail.p).lerp(vB.set(B.x, B.y + .5, B.z), .4) : vA.set(B.x + f.x * .6, B.y + .95, B.z + f.z * .6);
   if (camMode === 2 && !B.crash) { view.root.updateWorldMatrix(true, true); const h = view.part.head; h.getWorldPosition(vB); cam.position.copy(vB); cam.position.y -= .02; cam.position.x += f.x * .06; cam.position.z += f.z * .06; h.visible = false; cam.rotation.set((B.P - B.Ps) * .35 + B.Pg * .8 - .17 - B.stop * .5, B.yaw + look - B.yawV * .02, -B.lean * .55, 'YXZ'); fov = 84; }
   else {
@@ -337,10 +401,36 @@ function camera(dt) {
   }
   if (Math.abs(cam.fov - fov) > .05) { cam.fov = fov; cam.updateProjectionMatrix(); }
 }
-const TUN = { d: 0 }; let hudT = 0; function hud(dt) { hudT -= dt; $('rpm').style.transform = `scaleX(${clamp(B.rpm, 0, 1)})`; $('rpm').classList.toggle('red', B.rpm > .93); $('rpm').classList.toggle('pb', !!B.inBand && B.rpm <= .93); $('pbz').style.left = B.spec.pb ? B.spec.pb[1] * 100 + 4 + '%' : '100%'; if (hudT > 0) return; hudT = .06; $('kmh').textContent = Math.round(B.speed * 3.6); $('gear').textContent = B.speed < .4 && !I.gas && !B.man ? 'N' : B.gear + 1; const a = clamp((B.P - B.Ps) / 1.6, 0, 1); $('bal').classList.toggle('on', a > .07 && B.wh && !B.air && !B.crash); $('ba').style.background = B.scr > 0 ? (B.press > .55 ? '#fff' : '#ffd23a') : ''; $('bal').classList.toggle('hot', B.press > .55); $('ba').style.left = clamp(a * 100, 0, 100) + '%'; drawMap(); }
+const TUN = { d: 0 };
+let hudT = 0;
+const meterRange = 1.6;
+$('bal').style.setProperty('--tip', (TIPPING_ANGLE / meterRange * 100) + '%');
+function hud(dt) {
+  const a = clamp((B.P - B.Ps) / meterRange, 0, 1);
+  const showing = a > .07 && B.wh && !B.air && !B.crash;
+  const meter = $('bal');
+  meter.classList.toggle('on', showing);
+  if (showing) {
+    // Ohne Verzögerung anzeigen, auch bei kurzen Bremstipps.
+    $('ba').style.left = (a * 100) + '%';
+    meter.classList.toggle('hot', B.press > .55);
+    meter.classList.toggle('scraping', B.scr > 0);
+  }
+  $('rpm').style.transform = `scaleX(${clamp(B.rpm, 0, 1)})`;
+  $('rpm').classList.toggle('red', B.rpm > .93);
+  $('rpm').classList.toggle('pb', !!B.inBand && B.rpm <= .93);
+  $('pbz').style.left = B.spec.pb ? B.spec.pb[1] * 100 + 4 + '%' : '100%';
+  hudT -= dt;
+  if (hudT > 0) return;
+  hudT = .06;
+  $('kmh').textContent = Math.round(B.speed * 3.6);
+  $('gear').textContent = B.speed < .4 && !I.gas && !B.man ? 'N' : B.gear + 1;
+  drawMap();
+}
 
 let acc = 0, t0 = 0, slow = 0, dustT = 0; const DT = 1 / 120;
 function tick(dt) {
+  if (rideFocus.paused) return;
   readInput(); if (mode === 'ride') {
     if (I.pose && B.air) { if (!B.poseK || B.pose < .05) B.poseK = I.pose; } const hold = B.air && I.pose && I.pose === B.poseK; B.pose = clamp(B.pose + (hold ? dt * 5 : -dt * 5.5), 0, 1); if (hold && B.pose > .6) T.pose[B.poseK] = (T.pose[B.poseK] || 0) + dt; if (!B.air && B.pose <= 0) B.poseK = '';
     acc += dt; while (acc >= DT) { stepCars(DT); B.step(DT, I); if(!B.crash&&!B.air)coins(earnDistance(save,B.speed*DT)); acc -= DT; } events(); T.step(dt); lap(dt); drag400(dt); if (B.tun) { TUN.d += B.speed * dt; if (TUN.d > 330) goal('tun'); } else TUN.d = 0; if (Math.hypot(B.x - 840, B.z - 75) < 40) goal('ok'); cones(dt); if (B.crash > 2.6) respawn();
@@ -353,5 +443,5 @@ function tick(dt) {
   for (const b of bells) { b.o.rotation.y += dt * 1.6; b.o.position.y = b.y + Math.sin(performance.now() / 500 + b.i) * .12; }
   view.update(dt, B, I, mode === 'garage' || B.speed < .6 && !B.air); camera(dt); fire(dt); stepParts(dt); sun(B.x, B.y, B.z); S.lod(cam.position.x, cam.position.z); S.grass(B.x + B.vx * .5, B.z + B.vz * .5); S.tick(dt); if (leute) leute.update(dt, B, mode === 'ride', LAUT[sid(B.spec)] * (sound.tn?.vol ?? 1) * (.12 + .88 * B.thr * B.rpm) * (B.rpm * .6 + .4), cam, sound); sound.update(B, mode === 'ride' || rev > 0, dt, { helmet: camMode === 2 && mode === 'ride', cam: cam.position, yaw: Math.atan2(-(B.x - cam.position.x), -(B.z - cam.position.z)), cars, cows: world.cows, boxes: world.boxes });
 }
-function loop(t) { requestAnimationFrame(loop); if (window.__hold) return; const raw = (t - t0) / 1000; t0 = t; const dt = clamp(raw, .001, .05); if (raw < .2) { slow = slow * .97 + raw * .03; if (slow > .027 && pr > .75 && mode === 'ride') { pr = Math.max(.75, pr - .15); renderer.setPixelRatio(pr); size(); slow = .016; } } tick(dt); renderer.render(scene, cam); }
+function loop(t) { requestAnimationFrame(loop); if (window.__hold || rideFocus.paused) return; const raw = (t - t0) / 1000; t0 = t; const dt = clamp(raw, .001, .05); if (raw < .2) { slow = slow * .97 + raw * .03; if (slow > .027 && pr > .75 && mode === 'ride') { pr = Math.max(.75, pr - .15); renderer.setPixelRatio(pr); size(); slow = .016; } } tick(dt); renderer.render(scene, cam); }
 window.__sm = { get B() { return B; }, get world() { return world; }, get leute() { return leute; }, getBike, scene, cam, renderer, save, T, ready, ride, garage, select, tick, set in(v) { testIn = v; }, set cam2(v) { camMode = v; }, get mode() { return mode; }, sound };

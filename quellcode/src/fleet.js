@@ -1,6 +1,6 @@
 // Eigene Fahrzeuge, Modellmaße in Metern. Leistungswerte sind Spielabstimmungen.
 export const FLEET = {
-  rr555: ['Beta RR 125 2T', '555 · Carbon', 'Beta-RR-555-Carbon', 'hornisse', 'Carbonbirne, kurzer Dämpfer und geteilte Felgen. Kräftiger Zweitakter.'],
+  rr555: ['Beta RR 125 2T', '555 · Carbon', 'Beta-RR-555-Carbon', 'hornisse', 'Rotes Hexagon Angel Eye, Carbonbirne, kurzer Dämpfer und geteilte Felgen.'],
   rr50: ['Beta RR 50', 'Track · Original', 'Beta-RR-50-Track-Original', 'hornisse', 'Leichte 50er mit hochgezogenem Serienauspuff und rotem Endtopf.'],
   radical: ['Beta RR 50', 'Radical Upper Chrome', 'Beta-RR-50-Track-Radical-Upper-Chrome', 'hornisse', 'Verchromter Upper und Carbon-Endtopf. Dreht oben raus länger.'],
   voca: ['Beta RR 50', 'VOCA Lower Titan', 'Beta-RR-50-Track-Voca-Lower', 'hornisse', 'Tiefer Titankrümmer mit blauen Schweißnähten und rotem VOCA-Endtopf.'],
@@ -31,7 +31,7 @@ export function installFleet(specs) {
     };
     if (small) Object.assign(S,{pop:9.4,typ:'Zweitakt · 50 cm³',slip:.42});
     if (id==='rr50') {delete S.pb;S.slip=.36;}
-    if (id==='rr555') S.typ='Zweitakt · 125 cm³';
+    if (id==='rr555') Object.assign(S, {typ:'Zweitakt · 125 cm³', angelEye:true});
   }
 }
 export function palette(id) {

@@ -11,7 +11,31 @@ Mit „Fahrer anzeigen“ siehst du die Sitzposition. Auf der Straße fährt der
 
 Fahren
 W gibt Gas, A und D lenken. S bremst vorne, die Leertaste hinten.
-Mit Escape kommst du zurück zur Garage.
+Mit P kommst du direkt zur Garage.
+
+Shiftlock
+Beim Losfahren wird die Maus im Spiel gehalten. Bewege sie seitlich zum Umschauen.
+Mit L schaltest du den Shiftlock aus und ein. Esc gibt die Maus frei.
+Rechtsklick und Tab stören die Fahrt nicht. Alt + Tab wechselt das Fenster.
+Das Spiel pausiert dabei. Klicke danach auf „Weiterfahren“.
+
+Wheelies und Tricks
+Zieh mit W und der linken Umschalttaste oder W und Pfeil runter hoch.
+Halte Shift oder Pfeil runter. Nimm kurz vor dem Dreieck Gas weg.
+Sinkt die Front, tippe W an. Steigt sie zu weit, tippe kurz die Leertaste an.
+Hinter dem Kipppunkt steigt die Front auch ohne Gas. Du balancierst selbst.
+Halte die Leertaste länger oder lass die Wheelie-Taste los zum Absetzen.
+Beim normalen Wheelie bleibt der Fahrer sitzen.
+Zahl einmal drücken für den Trick, dieselbe Zahl erneut zum Ausschalten.
+Eine andere Zahl wechselt den Trick. Der Ziffernblock geht auch.
+1  Linker Fuß auf der Bank, rechtes Bein hängt hinten raus
+2  Rechter Fuß auf der Bank, linkes Bein hängt hinten raus
+3  Side Kick mit linkem Fuß auf der Bank, rechtes Bein zur Seite
+4  Seat Stand mit beiden Füßen auf der Bank
+Die Auswahl bleibt beim Absetzen für den nächsten Wheelie erhalten.
+Sturz, Neustart oder Garage löschen die Auswahl.
+Zieh mit V weiter zum Schleifen und fange das Bike mit der Leertaste ab. H öffnet die Steuerung.
+Ziehe in der Garage mit der Maus, um das rote Hexagon Angel Eye der Beta RR 125 2T (555) zu sehen.
 
 Credits
 Du startest mit 500 Credits. Alle 250 gefahrenen Meter bekommst du 10 Credits.

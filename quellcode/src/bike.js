@@ -1,4 +1,6 @@
 import { installFleet } from './fleet.js';
+import { WheeliePose } from './wheelie.js';
+import { addAngelEye } from './angel-eye.js';
 import { engine, ignition, thrust } from './engine.js';
 import * as THREE from 'three';
 import { clamp, lerp, sstep, HALF } from './world.js';
@@ -15,7 +17,23 @@ export const SPECS = {
 };
 installFleet(SPECS);
 for(const [id,spec] of Object.entries(SPECS))Object.assign(spec,engine(id,{kit:'S'},1));
-const PHI0 = .80, RC = 1.0, K2 = 1.32, BAL = Math.PI / 2 - PHI0;
+const PHI0 = .80, K2 = 1.32;
+export const TIPPING_ANGLE = Math.PI / 2 - PHI0;
+
+// Der Schwerpunkt über der Hinterachse ist ein instabiles Gleichgewicht.
+// Vor dem Kipppunkt zieht die Schwerkraft die Front runter, dahinter steigt
+// sie weiter. Gedämpft wird nur die Drehgeschwindigkeit.
+function wheelieAcceleration(th, om, speed, throttle, body, rear, scrape, pullTime, brakeTime) {
+  const pull = Math.max(0, body) * sstep(.15, 0.85, speed);
+  // Der Zug am Lenker dauert nur so lange wie der erste Lastwechsel.
+  // Gas und Bremse haben danach über den gesamten Winkel denselben Hebel.
+  const stroke = 1 - sstep(.14, 0.46, pullTime);
+  const torque = throttle * (1.08 + 11.8 * stroke * pull) * (1 - rear);
+  const weight = (scrape ? 1.65 * pull : 0) - 3.15 * (1 - pull) + 2.4 * Math.min(0, body);
+  const brake = rear * (3.15 + 6.9 * sstep(.15, .38, brakeTime));
+  const gravity = 1.85 * Math.sin(th - TIPPING_ANGLE);
+  return gravity + torque + weight - brake - (4 + 3.3 * Math.abs(om)) * om;
+}
 // Fahrwerk, alles je kg Masse: Radstand -XR..XF um den Schwerpunkt, Hoehe HC, statisch SAG eingefedert, Federweg CM
 const XR = .70, HC = .64, RW = .305, SAG = .10, CM = .27, HY = HC - RW, EXT = HY + SAG, KI = .30, KR = 52, KF = 46;
 const MU = { asphalt: 1, gravel: .66, dirt: .74, grass: .56 };
@@ -23,6 +41,10 @@ const MU = { asphalt: 1, gravel: .66, dirt: .74, grass: .56 };
 export class Bike {
   constructor(world) { this.w = world; this.ev = []; this.spec = SPECS.gams; this.reset(-12, 154, -1.35); }
   reset(x, z, yaw) {
+    this.stunt = new WheeliePose();
+    this.why = '';
+    this.rearHold = 0;
+    this.pullTime = 0;
     Object.assign(this, { x, z, yaw, vx: 0, vz: 0, P: 0, om: 0, stop: 0, som: 0, lean: 0, st: 0, thr: 0, gear: 0, rpm: .16, air: false, airT: 0, vy: 0, crash: 0, beta: 0, spin: 0, spinF: 0, cutTimer:0, cutCount:0, cut:false, limiterHold:0, flip: 0, rot: 0, yawV: 0, surf: 'asphalt', shift: 0, pose: 0, poseK: '', slideV: 0, lrV: 0, bail: null, cr: SAG, cf: SAG, Fr: 5, Ff: 5, off: 0, fT: 0, acc: 0, wh: false, scr: 0, press: 0, hitOm: 0 });
     this.L = 1.485 * this.spec.s; this.XF = this.L - XR; this.y = this.gh(x, z); const f = this.fwd(); this.Pg = this.Ps = this.P = Math.atan2(this.gh(x + f.x * this.L, z + f.z * this.L) - this.y, this.L);
     const c = Math.cos(this.P), s = Math.sin(this.P); this.cx = x + f.x * (XR * c - HY * s); this.cz = z + f.z * (XR * c - HY * s); this.Y = this.y + RW + XR * s + HY * c; this.place();
@@ -73,6 +95,8 @@ export class Bike {
     const ov = this.ov = this.man && !this.air && v > 5 ? clamp((vf / gs[this.gear] - 1.02) / .42, 0, 1) : 0; this.ot = ov ? (this.ot || 0) + dt : 0;
     if (this.kick && ov && !this.wh) vs -= this.kick * Math.min(.7, v * .03); this.kick = 0; // nur ein kleiner Zucker, das Bike bleibt gerade
     const fr = this.air ? 0 : I.brake, rb = this.air ? 0 : I.rear, wheelie = this.wh, stoppie = this.stop > .02, drifting = !this.air && Math.abs(vs) > 2 && v > 5, load = clamp((this.Fr + this.Ff) / G, .25, 1.5);
+    this.rearHold = wheelie && rb > .05 ? this.rearHold + dt : 0;
+    const rearForce = wheelie ? rb * lerp(.48, 1, sstep(.15, .38, this.rearHold)) : rb;
     // ---------------- Reifen quer, Lenken
     let want = 0, dec = 0;
     if (!this.air) {
@@ -117,17 +141,21 @@ export class Bike {
       const R_ = W.find(q => q[0] === 'cr'), F_ = W.find(q => q[0] === 'cf'); let al = 0;
       for (const [key, g, rx, ry, nx, ny, Fn] of W) {
         const m = mu * 1.55 * Math.max(Fn, 1.5); let t = 0; const mv = Math.sign(vf) * Math.min(1, Math.abs(vf) * 2);
-        if (key === 'cr') { t += clamp(drive, -m, m); t -= mv * Math.min(m * .9, (drifting ? 2.6 : 4.2) * mu * rb); } else t -= mv * Math.min(m, 7.6 * mu * fr * (wheelie ? 0 : 1)); if (key === 'cr' && fr && !wheelie) t -= mv * Math.min(m * .5, 1.9 * mu * fr);
+        if (key === 'cr') { t += clamp(drive, -m, m); t -= mv * Math.min(m * .9, (drifting ? 2.6 : 4.2) * mu * rearForce); } else t -= mv * Math.min(m, 7.6 * mu * fr * (wheelie ? 0 : 1)); if (key === 'cr' && fr && !wheelie) t -= mv * Math.min(m * .5, 1.9 * mu * fr);
         const fx = t * ny + Fn * nx * .9, f_ = Fn * ny - t * nx; ax += fx / N; fy += f_; const sx = rx + sh; tq += (sx * f_ - ry * t * ny - ry * Fn * nx * .4) / KI; vf += fx * h;
       }
       const rearOnly = R_ && !F_, frontOnly = F_ && !R_;
       if (rearOnly && !this.air && (C > .2 || this.wh)) { // Wheelie: Balance um die Hinterachse
-        const x = RC * Math.cos(PHI0 + th), hh = RC * Math.sin(PHI0 + th); al = (drive * hh * 1.08 - G * x) / K2 + body * (body > 0 ? S.pop : 6) * (th < .35 ? 1 : .5) - (rb ? 11 * rb * clamp(th * 3, 0, 1) : 0);
-        if (body > .1 && th > .34) { al = 2.1 * (th - BAL + .06) + (this.thr - .42) * 3.6 * lerp(.85, 1.15, S.a / 11) - (1 - body) * 2 - (rb ? 8 * rb : 0); this.om *= 1 - 2.7 * h; } else if (body <= .1 && th > .10) { al -= (th - .10) * 34 + 1.5; this.om *= 1 - 3 * h; }
-        if (th > .05 && th < .34 && body > .1) this.om = Math.min(this.om, 1.75); if (v < 2.2 && th < .2) al = Math.min(al, 0); this.vy += al * .62 * Math.max(0, C) * h;
+        al = wheelieAcceleration(th, this.om, v, this.thr, body, rb, I.scrape, this.pullTime, this.rearHold);
+        if (body > 0 && this.thr > 0) this.pullTime += h;
+        this.vy += al * .62 * Math.max(0, C) * h;
       } else if (frontOnly && !this.air && (this.stop > .015 || fr) && v > .5) { // Stoppie: Balance um die Vorderachse
         const q = Math.max(0, -th); let sa = -G * .62 / K2 * Math.cos(q) * 1.2; if (fr && v > 1.2) sa += (9.2 * mu * fr * .60 + Math.max(0, -body) * 5.2) / K2 - Math.max(0, body) * 5; if (q > .4) sa -= (q - .4) * 7; al = -sa; this.om *= 1 - 2 * h; this.vy += sa * .70 * h;
-      } else { al = tq; if (!this.air && W.length) { if (body > 0 && this.thr > .3 && v > 1.5) al += body * S.pop * 1.15; if (body < 0 && fr) al += body * 7; if (body > 0 && !fr && v > 4) al += body * 2.2; } this.om *= 1 - (W.length ? 3.2 : 0) * h; }
+      } else { al = tq; if (!this.air && W.length) {
+        if (body > 0 && this.thr > .15 && !fr && !rb) al += body * (S.pop + 12) * this.thr * sstep(.15, .81, vf);
+        if (body < 0 && fr) al += body * 7;
+        if (body > 0 && !fr && !rb && v > 4) al += body * 2.2;
+      } this.om *= 1 - (W.length ? 3.2 : 0) * h; }
       if (!W.length && this.air) { // Flug: Koerpereinsatz dreht, sonst richtet sich das Bike zur Flugbahn aus
         const path = Math.atan2(this.vy, Math.max(v, 3)) * (this.vy < 0 ? .8 : .55), turn = Math.abs(this.flip) > 2.2;
         if (Math.abs(body) > .1) al = clamp(body * 6.2 - this.om * 1.05, -9, 9) * 1.15; else { const e = Math.atan2(Math.sin(path - this.P), Math.cos(path - this.P)); al = (turn && Math.abs(e) > 1 ? 0 : clamp(e, -.8, .8) * 7) - this.om * 2.6; }
@@ -137,10 +165,24 @@ export class Bike {
     this.Fr += (FR - this.Fr) * Math.min(1, dt * 20); this.Ff += (FF - this.Ff) * Math.min(1, dt * 20); this.acc = ax;
     if (this.air) { const k = vf - vf0; this.vx += f.x * k; this.vz += f.z * k; } else { if (Math.abs(vf) < .3 && !this.thr && !fr && Math.abs(Math.sin(this.Pg)) < .12) vf *= 1 - 4 * dt; this.vx = f.x * vf + r.x * vs; this.vz = f.z * vf + r.z * vs; }
     const rearOn = FR > 0, frontOn = FF > 0; this.wh = !this.air && rearOn && !frontOn && th > .05; this.fT = frontOn && !rearOn && !this.air ? this.fT + dt : 0; this.stop = this.fT > .03 && (fr || this.stop > .02) ? Math.max(0, this.Ps - this.P) : 0; if (this.stop > 1.1) return this.doCrash('Überschlag'); if (this.wh && th > 2) return this.doCrash('Hintn obi'); if (!this.air && !this.wh && C0 < .25 && Math.abs(th) > 1.25) return this.doCrash('Hintn obi');
+    if (frontOn) this.pullTime = 0;
     this.place();
     // Schleifen: Kennzeichenhalter oder Heck setzt am Boden auf
     let sc = false; if (this.wh && th > 1) { const f2 = this.fwd(); for (const [a0, b0] of S.tail || [[-.285, .49], [-.237, .655]]) { const q = S.tail ? 1 : S.s, a = a0 * q, b = b0 * q, C = Math.cos(this.P), s = Math.sin(this.P), o = a * C - b * s, hh = this.hy + a * s + b * C - this.gh(this.hx + f2.x * o, this.hz + f2.z * o); if (hh < .006) { sc = true; this.tx = this.hx + f2.x * o; this.tz = this.hz + f2.z * o; this.ty = this.hy + a * s + b * C - hh; if (hh < 0) this.P += clamp(hh / Math.max(.3, b * s - a * C), -.08, 0); } } }
-    if (sc) { if (!this.scr) { this.hitOm = this.om; this.emit('scrape', this.om); if (this.om > 1.95) return this.doCrash('Hintn obi'); } this.om = Math.min(this.om, 0); this.scr = .12; this.press = clamp(this.press + (this.thr > .7 ? .24 + Math.max(0, Math.min(drive, 12) - 5.2) * .11 : -.6) * dt, 0, 1.01); if (this.press >= 1) return this.doCrash('Z\'vü Gas'); if (v < 2) this.om -= .9; this.place(); } else { this.scr = Math.max(0, this.scr - dt); if (!this.scr) this.press = 0; }
+    if (sc) {
+      if (!this.scr) { this.hitOm = this.om; this.emit('scrape', this.om); if (this.om > 1.95) return this.doCrash('Hintn obi'); }
+      this.om = Math.min(this.om, 0);
+      this.scr = .12;
+      // Das Heck verträgt kurzen Bodenkontakt. Zum Entlasten hinten anbremsen.
+      const stress = .15 + .45 * this.thr + .03 * drive + (I.scrape ? .18 : 0) - 2.5 * rb;
+      this.press = clamp(this.press + stress * dt, 0, 1);
+      if (this.press >= 1) return this.doCrash('Hintn obi');
+      if (v < 2) this.om -= .9;
+      this.place();
+    } else {
+      this.scr = Math.max(0, this.scr - dt);
+      if (!this.scr) this.press = 0;
+    }
     if (!rearOn && !frontOn) { this.off += dt; if (!this.air && this.off > .05) { this.air = true; this.airT = this.off; this.flip = 0; this.rot = 0; this.yawV *= .3; this.stop = 0; this.wh = false; this.om = clamp(this.om, -1.2, 1.6); this.x0 = this.x; this.z0 = this.z; this.emit('jump'); } if (this.air) this.airT += dt; }
     else {
       this.off = 0; if (this.air) {
@@ -153,6 +195,7 @@ export class Bike {
     if (Math.abs(this.x) > HALF - 12 || Math.abs(this.z) > HALF - 12) { this.vx *= -.4; this.vz *= -.4; this.x = clamp(this.x, 13 - HALF, HALF - 13); this.cx = clamp(this.cx, 13 - HALF, HALF - 13); this.cz = clamp(this.cz, 13 - HALF, HALF - 13); this.place(); }
     const tv = this.air ? this.spin : vf / .305 + (this.slideV > 2 ? this.thr * 14 : 0); this.spin = this.air ? lerp(this.spin, vf / .305 + this.thr * 30, dt * 3) : I.rear && v > 3 ? this.spin * (1 - 8 * dt) : tv; this.spinF = this.Ff < .05 || this.air ? this.spinF * (1 - .5 * dt) : vf / .3;
     this.collide();
+    this.stunt.update(dt, this);
   }
 
   collide() {
@@ -176,6 +219,8 @@ export class Bike {
     }
   }
   doCrash(why) {
+    this.stunt = new WheeliePose();
+    this.wh = false;
     if (this.crash) return; this.crash = .001; this.why = why; const v = this.speed; this.emit('crash', why); this.gy = this.y; this.slideSide = Math.sign(this.lean || this.beta || 1) || 1; this.cp = this.P; this.stop = 0; this.cvy = this.air ? this.vy : 1 + v * .05; this.air = false;
     this.bail = { p: new V3(this.x - Math.sin(this.yaw) * .6, this.y + 1.2, this.z - Math.cos(this.yaw) * .6), v: new V3(this.vx * .95, 2.6 + v * .10, this.vz * .95), r: new THREE.Euler(0, this.yaw, 0), w: new V3(-2 - v * .22, (Math.random() - .5) * 3, (Math.random() - .5) * 4), rest: 0 };
   }
@@ -207,12 +252,23 @@ function suitGeo(m) { // Gewichte aus Blender (9 Werte) auf die vier staerksten 
   for (let i = 0; i < n; i++) { v.fromBufferAttribute(s.attributes.position, i).applyMatrix4(m.matrixWorld).toArray(P, i * 3); const a = []; W.forEach((w, q) => a.push([w.getX(i), q * 3], [w.getY(i), q * 3 + 1], [w.getZ(i), q * 3 + 2])); a.sort((x, y) => y[0] - x[0]); const t = a[0][0] + a[1][0] + a[2][0] + a[3][0] || 1; for (let k = 0; k < 4; k++) { si[i * 4 + k] = a[k][1]; sw[i * 4 + k] = a[k][0] / t; } }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); for (const k of ['normal', 'uv', 'color']) if (s.attributes[k]) g.setAttribute(k, s.attributes[k]); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setIndex(s.index); geoCache.set(m.geometry, g); return g;
 }
+// Oberkante der Sitzbank 40 cm hinter dem Modellursprung und Steigung nach hinten.
+function saddle(S) {
+  if (S.auto) return {y: .787, slope: .045};
+  if (S.angelEye) return {y: .941, slope: .16};
+  if (S.base === 'foehn') return {y: .980, slope: .17};
+  if (S.base === 'lawine') return {y: .940, slope: .17};
+  if (S.base) return {y: .933, slope: .15};
+  return S.pro ? {y: .957, slope: .11} : {y: .937, slope: .09};
+}
+
 export class BikeView {
   constructor(gltf, rider, skin = m => m, S = {}) { this.S = S; this.r0 = S.r || .305;
     this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.tilt = new THREE.Group(); this.root.add(this.tilt);
     const m = this.m = gltf; this.tilt.add(m); const s = m.getObjectByName('bike').scale.x; this.s = s; m.position.set(0, -this.r0 * s, S.base ? -S.s * 1.485 / 2 : -.72 * s);
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; if (o.material.normalMap) o.material.normalMap.anisotropy = 4; if (o.material.name === 'drl') o.material.emissiveIntensity = 2.2; } });
     for (const n of ['chassis', 'swing', 'steer', 'fork', 'wheelF', 'wheelR']) { this[n] = m.getObjectByName(n); } this.b = m.getObjectByName('bike');
+    if (S.angelEye) addAngelEye(this.steer);
     // Seitenstaender der 500 EXC hochklappen: um den Drehpunkt am Rahmen nach hinten schwenken
     if (S.base === 'foehn') m.traverse(o => { if (!/Seitenst/.test(o.name) || /Seitenst/.test(o.parent?.name || '')) return; const py = -.11, pz = .205, a = -1.48, c = Math.cos(a), s = Math.sin(a); o.rotation.x = a; o.position.set(0, py - (py * c - pz * s), pz - (py * s + pz * c)); });
     this.frontRadius = this.wheelF.userData.radius || S.rf || S.r || .30;
@@ -232,6 +288,7 @@ export class BikeView {
     });
     get('head', 'head'); for (const i of [0, 1]) { get('hand', 'hand' + i, null, i); get('foot', 'foot' + i, null, i); get('shaft', null, p['sh' + i], i); }
     this.rot0 = new THREE.Quaternion().setFromRotationMatrix(this.b.matrixWorld.clone().invert().multiply(this.steer.matrixWorld)).invert();
+    this.seat = saddle(S);
     this.hip = new V3(0, .995, .13); this.pitchT = -.42; this.twist = 0; this.foot = [0, 0]; this.p = {};
   }
   update(dt, B, I, idle) {
@@ -251,26 +308,76 @@ export class BikeView {
     if (B.crash && B.bail) return this.ragdoll(dt, B);
     // Fahrerhaltung
     if (L.r.parent !== L.b) { L.b.add(L.r); L.r.position.set(0, 0, 0); L.r.rotation.set(0, 0, 0); }
-    const wh = clamp((B.P - B.Ps) * 2.2, 0, 1), air = B.air ? 1 : 0, rough = B.surf !== 'asphalt' && B.speed > 5 ? 1 : 0, stand = Math.max(air, rough * .8, B.stop * 2 > 1 ? 1 : B.stop * 2), dr = clamp(Math.abs(B.beta) * 2.2 - .25, 0, 1) * (1 - air), hard = clamp(Math.abs(B.lean) * 1.8 - .75, 0, 1) * (1 - air) * (1 - wh), body = I.body;
+    const wh = clamp((B.P - B.Ps) * 2.2, 0, 1), air = B.air ? 1 : 0, rough = B.surf !== 'asphalt' && B.speed > 5 ? 1 : 0, stand = B.wh ? 0 : Math.max(air, rough * .8, B.stop * 2 > 1 ? 1 : B.stop * 2), dr = clamp(Math.abs(B.beta) * 2.2 - .25, 0, 1) * (1 - air), hard = clamp(Math.abs(B.lean) * 1.8 - .75, 0, 1) * (1 - air) * (1 - wh), body = I.body;
     let hy = .995 + stand * .16 - wh * .02, hz = .13 + wh * .07 + stand * .10 + Math.max(0, -body) * -.1 + Math.max(0, body) * (.04 + air * .08) + B.stop * .25, hx = (B.lean * .13 + wh * (B.st * .07 + B.lean * .10)) * (1 - air), tp = -.40 - stand * .38 + wh * .13 + Math.max(0, body) * .08 - Math.max(0, -body) * .25 + B.stop * .35;
-    const vt = B.wh ? sstep(1.0, 1.45, B.P - B.Ps) : 0; if (vt) { hy = lerp(hy, 1.13, vt); hz = lerp(hz, .05, vt); tp = lerp(tp, -.78, vt); } // Schleifen: auf den Rasten stehen
+    const [, left, right, side, both] = B.stunt.weights;
+    const trick = left + right + side + both, seat = L.seat;
+    const seated = B.wh || (!air && wh > .65);
+    const back = seated ? sstep(.10, .65, B.P - B.Ps) : 0;
+    const vt = seated ? sstep(1.0, 1.45, B.P - B.Ps) : 0;
     const ps = B.pose, pk = B.poseK; if (ps > 0) { if (pk === 'super') { hy = lerp(hy, 1.42, ps); hz = lerp(hz, .62, ps); tp = lerp(tp, -1.38, ps); } if (pk === 'nohand') { tp = lerp(tp, .22, ps); hy = lerp(hy, 1.04, ps); hz = lerp(hz, .16, ps); } if (pk === 'nacnac') { hy = lerp(hy, 1.2, ps); hx = lerp(hx, -.16, ps); } if (pk === 'heel') { hy = lerp(hy, 1.22, ps); } }
     hy += sit[0]; hz += sit[1]; tp += sit[2];
+    // Auch beim Schleifen bleiben Hüfte und Stiefel unten. Nur bei einem
+    // gewählten Trick wechselt der Fahrer von den Rasten auf die Bank.
+    if (seated) {
+      hx *= .16;
+      hz = .19 + .08 * back;
+      hy = seat.y + (hz - .40) * seat.slope + .063;
+      tp = -.31 + .34 * back - .18 * vt;
+    }
+    if (trick) {
+      hx = lerp(hx, 0, trick);
+      hz = lerp(hz, .40, trick);
+      hy = lerp(hy, seat.y + .405, trick) + .043 * both;
+      tp = lerp(tp, -.98, trick) - .09 * both;
+    }
     if (idle) { hx -= .075; hy -= .022; hy += Math.sin(performance.now() / 900) * .004; }
-    L.hip.x += (hx - L.hip.x) * k; L.hip.y += (hy - B.comp * .5 - L.hip.y) * k; L.hip.z += (hz - L.hip.z) * k; L.pitchT += (tp - L.pitchT) * k; L.twist += (clamp(L.sa * .5 + B.st * -.1, -.4, .4) - L.twist) * k;
+    L.hip.x += (hx - L.hip.x) * k; L.hip.y += (hy - (seated ? 0 : B.comp * .5) - L.hip.y) * k; L.hip.z += (hz - L.hip.z) * k; L.pitchT += (tp - L.pitchT) * k; L.twist += (clamp(L.sa * .5 + B.st * -.1, -.4, .4) - L.twist) * k;
     const p = L.part, qT = new THREE.Quaternion().setFromEuler(new THREE.Euler(L.pitchT, L.twist, (B.lean * (.28 - .16 * wh) - (L.sl = lerp(L.sl || 0, B.st * wh, k * .6)) * .13) * (1 - air), 'YXZ')); p.torso.position.copy(L.hip); p.torso.quaternion.copy(qT);
     const at = (x, y, z) => new V3(x, y, z).applyQuaternion(qT).add(L.hip);
-    p.head.position.copy(at(0, .60, -.02)); p.head.quaternion.setFromEuler(new THREE.Euler(clamp(-L.pitchT * .0 - (B.P - B.Ps) * .55 - .05 - vt * .25, -.75 - vt * .4, .3) + (ps > 0 && pk === 'super' ? .3 * ps : 0), L.twist + clamp(-B.st * .3 + B.beta * -.5, -.6, .6), B.lean * .55 * (1 - air), 'YXZ'));
     L.b.updateWorldMatrix(false, true); const inv = L.b.matrixWorld.clone().invert(), toB = inv.multiply(L.steer.matrixWorld);
+    const gq = new THREE.Quaternion().setFromRotationMatrix(toB).multiply(L.rot0);
+    const wrists = L.grip.map((g, i) => g.clone().applyMatrix4(toB).add(V(L.wrist, i ? -1 : 1).applyQuaternion(gq)));
+    // Unterschiedliche Lenkerhöhen und Sitzbänke: beim Zurücklehnen nur so
+    // weit nach hinten rutschen, wie es die Arme am jeweiligen Griff erlauben.
+    if (back && !ps) {
+      for (let i = 0; i < 2; i++) {
+        const shoulder = at(i ? -.188 : .188, .467, -.025).sub(wrists[i]);
+        const reach = Math.sqrt(Math.max(0, (LU + LF - .003) ** 2 - shoulder.x ** 2 - shoulder.y ** 2));
+        L.hip.z -= Math.max(0, shoulder.z - reach) * back;
+      }
+      p.torso.position.copy(L.hip);
+    }
+    p.head.position.copy(at(0, .60, -.02)); p.head.quaternion.setFromEuler(new THREE.Euler(clamp(-(B.P - B.Ps) * .55 - .05 - vt * .25, -.75 - vt * .4, .3) + (ps > 0 && pk === 'super' ? .3 * ps : 0), L.twist + clamp(-B.st * .3 + B.beta * -.5, -.6, .6), B.lean * .55 * (1 - air), 'YXZ'));
     for (const i of [0, 1]) {
-      const s = i ? -1 : 1, h = L.grip[i].clone().applyMatrix4(toB), gq = new THREE.Quaternion().setFromRotationMatrix(toB).multiply(L.rot0), w = V(L.wrist, s), free = ps > 0 && pk === 'nohand' ? sstep(0, 1, ps) : 0;
-      h.add(w.clone().applyQuaternion(gq)); if (free) h.lerp(at(s * .66, .70, .05), free);
+      const s = i ? -1 : 1, h = wrists[i];
+      const free = ps > 0 && pk === 'nohand' ? sstep(0, 1, ps) : 0;
+      if (free) h.lerp(at(s * .66, .70, .05), free);
       limb(p['ua' + i], p['fa' + i], at(s * .188, .467, -.025), h, LU, LF, T1.set(s * .9, .30 + B.lean * -s * .3, .35).clone()); L.setHand(i, gq, free, s);
-      const on = B.slideV > 0 && (dr > .05 || hard > .05) && Math.sign(B.lean || -B.beta) === s ? Math.max(dr, hard) : 0; L.foot[i] += ((on > .2 ? 1 : 0) - L.foot[i]) * Math.min(1, dt * 7);
+      const on = !seated && B.slideV > 0 && (dr > .05 || hard > .05) && Math.sign(B.lean || -B.beta) === s ? Math.max(dr, hard) : 0; L.foot[i] += ((on > .2 ? 1 : 0) - L.foot[i]) * Math.min(1, dt * 7);
       const ft = S.ft ? new V3(s * S.ft[0], S.ft[1], S.ft[2]) : new V3(s * .172, .468, .150), o = L.foot[i]; ft.lerp(T1.set(s * .50, .40 + .0, -.42), o); const knee = new V3(s * (.24 + o * .5 + Math.max(0, L.sl * s) * .75), .35, -1); // im Wheelie geht das kurveninnere Knie auf
       if (idle && i) { ft.set(-.235, .104, .075); knee.set(-.35, .2, -1); }
       let loose = o * .6; if (ps > 0) { const e = sstep(0, 1, ps); if (pk !== 'nohand' && !(pk === 'nacnac' && i)) loose = e; if (pk === 'super') { ft.lerp(T1.set(s * .13, 1.35, 1.42), e); knee.set(s * .2, -1, 0); } if (pk === 'nacnac' && !i) { ft.lerp(T1.set(-.62, 1.02, .62), e); } if (pk === 'heel') { ft.lerp(T1.set(s * .10, 1.30, -.62), e); knee.set(s * 1, .3, 0); } }
+      const bank = (i ? left + side : right) + both;
+      const trail = i ? right : left, kick = i ? 0 : side;
+      if (trick) {
+        // Beim Umsteigen den Fuß im Bogen über die Kante führen. Die drei
+        // Zielpunkte werden auch beim direkten Seitenwechsel gemischt.
+        const arc = 4 * bank * (1 - bank);
+        const z = .40 + s * .06 * both;
+        const swing = clamp(B.om * .08, -.06, .06);
+        ft.multiplyScalar(1 - trick);
+        ft.addScaledVector(T1.set(s * (.025 + .04 * both), seat.y + .090 + (z - .40) * seat.slope, z), bank);
+        ft.addScaledVector(T1.set(s * (.28 + .24 * vt), seat.y + .15 + swing, 1.17 - .42 * vt), trail);
+        ft.addScaledVector(T1.set(s * .90, seat.y + .22, .61), kick);
+        ft.x += s * .23 * arc;
+        ft.y += .14 * arc;
+        knee.lerp(T1.set(s * .68, .25, -1), bank);
+        knee.lerp(T1.set(s * .5, -.8, -.3), trail);
+        loose = lerp(loose, .95, trail + kick);
+      }
       limb(p['th' + i], p['sh' + i], at(s * .11, 0, 0), ft, LT, LS, knee); L.setFoot(i, s, loose);
+      if (bank) p['foot' + i].quaternion.slerp(Q.setFromEuler(E.set(-Math.atan(seat.slope), -s * .06, 0, 'YXZ')), bank);
     }
   }
   setHand(i, gq, free, s) { // Hand bleibt am Griff oder folgt dem Unterarm

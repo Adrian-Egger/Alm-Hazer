@@ -11,6 +11,33 @@ Die Garage enthält **20 fahrbare Varianten**. Wähle zuerst das Motorrad und da
 
 Keine Installation nötig. Alle Dateien müssen im selben Ordner bleiben.
 
+## Maus und Shiftlock
+
+Auf dem PC bindet das Spiel die Maus beim Losfahren an die Spielansicht. Bewege sie seitlich zum Umschauen. Mit **L** schaltest du den Shiftlock aus und wieder ein. Wenn der Browser die Maus beim Start freigibt, kannst du auch auf **Shiftlock (L)** klicken. Mit **P** kommst du direkt zur Garage.
+
+Während der Fahrt öffnet ein Rechtsklick kein Menü. **Tab** und **Shift + Tab** wechseln den Fokus nicht. **Alt + Tab** funktioniert wie gewohnt. Beim Fensterwechsel pausieren Fahrt und Ton. Klicke nach deiner Rückkehr auf **Weiterfahren**.
+
+## Wheelies und Tricks
+
+Zum Üben eignet sich die Startbahn am Flugplatz. Zieh mit **W + linke Umschalttaste** oder **W + Pfeil runter** hoch. Halte Shift oder den Pfeil gedrückt. Das Dreieck über dem Balken markiert den Kipppunkt. Der bewegliche Strich zeigt den Winkel deines Bikes.
+
+Nimm schon kurz vor der Markierung Gas weg, denn das Bike hat noch Schwung. Sinkt die Front, tippe **W** an. Hinter dem Kipppunkt steigt die Front auch ohne Gas weiter. Fange sie mit einem kurzen Tipp auf die **Leertaste** ab. Halte die Hinterbremse länger oder lass Shift los, um das Vorderrad abzusetzen.
+
+Beim normalen Wheelie bleibt der Fahrer sitzen, auch wenn du bis zum Schleifen hochziehst. **Du balancierst ohne Assist.** Für einen Trick drückst du einmal die Ziffer. Dieselbe Taste beendet den Trick. Eine andere Ziffer wechselt direkt die Pose. Auch der Ziffernblock funktioniert.
+
+| Taste | Bewegung |
+| --- | --- |
+| 1 | Linker Fuß auf der Sitzbank, rechtes Bein hängt hinter dem Bike |
+| 2 | Rechter Fuß auf der Sitzbank, linkes Bein hängt hinter dem Bike |
+| 3 | Side Kick mit dem linken Fuß auf der Sitzbank und dem rechten Bein seitlich ausgestreckt |
+| 4 | Seat Stand mit beiden Füßen versetzt auf der Sitzbank |
+
+Nach dem Absetzen sitzt der Fahrer wieder. Die gewählte Pose kommt beim nächsten Wheelie zurück. Du kannst sie auch auf zwei Rädern mit derselben Taste abwählen. Ein Sturz, ein Neustart oder der Besuch der Garage löscht die Auswahl.
+
+Pro Wheelie über fünf Meter zählt jeder Trick einmal zur Combo, wenn du ihn mindestens 0,35 Sekunden zeigst. Auch im Trick balancierst du selbst. Mit **V** ziehst du zum Schleifen weiter hoch. Lass **V** los und fange das Bike mit der Hinterbremse ab, bevor du nach hinten kippst. Mit **H** siehst du die Steuerung.
+
+Die **Beta RR 125 2T** mit der Startnummer **555** hat ein rot leuchtendes Hexagon Angel Eye. Ziehe in der Garage mit gedrückter Maustaste nach links oder rechts, um das Bike von vorn zu sehen.
+
 ## Motorräder
 
 - Beta RR 125 2T mit Startnummer 555 und Carbonbirne
