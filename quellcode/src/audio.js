@@ -70,7 +70,10 @@ export class Sound {
   }
   // Schiessen vom Zweitakter, ohne Flammen
   crack(v, when = 0) {
-    const a = this.ac, b = this.fx['two' + (Math.random() * 8 | 0)]; if (!a || !b || this.delay > 0) return; const s = a.createBufferSource(), g = this.G(v * 1.45, this.bb), w = this.G(.45, this.conv); s.buffer = b; s.playbackRate.value = (.84 + Math.random() * .24) * (this.tn?.deep || 1); s.connect(g); g.connect(w); s.start(a.currentTime + when); this.duck = Math.max(this.duck, .075);
+    const a = this.ac, b = this.fx['two' + (Math.random() * 8 | 0)]; if (!a || !b || this.delay > 0) return; const s = a.createBufferSource(), g = this.G(v * 1.45, this.bb), w = this.G(.45, this.conv); s.buffer = b; s.playbackRate.value = (1.05 + Math.random() * .2) * (this.tn?.deep || 1);
+    // Richtung YZ250 mit FMF: knackig und hell. Bauch raus, Biss rein, kurzer Ausklang
+    const lo = a.createBiquadFilter(), hi = a.createBiquadFilter(), pk = a.createBiquadFilter(), env = this.G(1), t0 = a.currentTime + when; lo.type = 'highpass'; lo.frequency.value = 360; lo.Q.value = .7; hi.type = 'highshelf'; hi.frequency.value = 2000; hi.gain.value = 8; pk.type = 'peaking'; pk.frequency.value = 3200; pk.Q.value = 1.2; pk.gain.value = 3;
+    env.gain.setValueAtTime(1, t0 + .05); env.gain.setTargetAtTime(0, t0 + .05, .05); s.connect(lo).connect(hi).connect(pk).connect(env).connect(g); g.connect(w); s.start(t0); this.duck = Math.max(this.duck, .075);
   }
   pop(v) { this.play('pop' + (Math.random() * 3 | 0), v, .85 + Math.random() * .35, 0, 0, .35); }
   shift() { this.play('shift', this.id === 'foehn' ? .6 : .34, .95 + Math.random() * .12); if (this.lp > .6 && Math.random() < .55 * (CFG[this.id]?.pop || 0) * (this.tn?.pop ?? 1)) this.pop(.4); }
