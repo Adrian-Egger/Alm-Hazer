@@ -1,0 +1,13 @@
+# Keep the offline bundles identical on Windows and Unix after a new checkout.
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.wgsl text eol=lf
+
+# These files must round-trip byte for byte.
+*.blend binary
+*.glb binary
+*.png binary
+*.zip binary
