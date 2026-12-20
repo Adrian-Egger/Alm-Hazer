@@ -4,7 +4,7 @@
 function motor(kg, area, gears, eta, points) {
   return {kg,area,gears,eta,points};
 }
-const motors = {
+export const motors = {
   puch: motor(56,.59,[25,45],.88,[[1000,1.5],[2400,2.95],[3500,3.55],[4600,3.21],[5200,2.55]]),
   puchti: motor(55,.59,[31,56],.88,[[1100,1.4],[2700,2.8],[4450,3.9],[5700,3.65],[6500,2.8]]),
   rr50: motor(93,.545,[17,24,31,37,42,45],.9,[[1250,.75],[3000,1.42],[4600,1.96],[6000,1.78],[6700,1.56]]),
@@ -17,11 +17,16 @@ const motors = {
   exc: motor(118,.59,[59,84,107,131,155,183],1,[[1550,28.7],[3200,45.2],[5000,51.5],[7000,54.3],[8200,49.2],[9450,37.5]]),
   krampus: motor(111,.6,[54,78,98,118,138,159],1,[[1300,11],[3100,18],[4900,22],[6500,35],[7400,39.3],[8250,35.5],[9300,22]]),
 };
-const variants = {
+export const variants = {
+  violet:['exc',1.055], yzworks:['yz429',1.035], rrworks:['rr555',1],
   gelse:['puch',1.045], gams:['rr125',.97], hornisse:['rr555',.96],
-  lawine:['yz429',.98], foehn:['exc',1], ruby:['exc',1.055], midnight:['exc',1.055],
-  factory:['exc',1.055], classic:['exc',1.055], yzfmf:['yz429',1.035], rr125fmf:['rr125',1.035]
+  lawine:['yz429',.98], foehn:['exc',1], rr125fmf:['rr125',1.035]
 };
+export function driveOf(id,fit){
+  const [key,trim]=variants[id]||[id,1];
+  const series=(id==='yzworks'||id==='violet')&&fit.esd!=='A';
+  return [key,series?1:trim];
+}
 const omega = Math.PI / 30;
 const rolling = .015 * 9.81;
 export function torqueAt(S, rpm) {
@@ -47,7 +52,7 @@ function maxSpeed(S) {
   return 0;
 }
 export function engine(id,fit,gain,knob=false) {
-  const [key,trim]=variants[id]||[id,1], m=motors[key];
+  const [key,trim]=driveOf(id,fit), m=motors[key];
   const mass=m.kg+80, ratio=fit.ritz==='K' ? .91 : fit.ritz==='L'?1.08:1;
   const auto=key==='puch'||key==='puchti';
   const revScale=auto ? ({S:1,A:1.26,B:1.47,C:1.7}[fit.kit]||1) : fit.kit==='A'?1.035:1;

@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {build} from 'esbuild';
+import {REPLACED} from './src/roster.js';
 import {FLEET} from './src/fleet.js';
 const dev=process.argv.includes('--test');
 const file='../daten.js', start='window.__D={';
 let data=fs.readFileSync(file,'utf8');
-if (fs.existsSync('assets')){
+if (!process.argv.includes('--ui') && fs.existsSync('assets')){
   const entries=[], sizes={};
   for(const [id,[,,name]] of Object.entries(FLEET)){
     const bin=fs.readFileSync('assets/'+name+'.glb');
@@ -13,9 +14,11 @@ if (fs.existsSync('assets')){
     entries.push('"models/'+id+'-v4.json":'+payload+',');
     sizes[id]=payload.length;
   }
-  const lines=data.slice(start.length).split('\n').filter(l=>!Object.keys(FLEET).some(k=>l.startsWith('"models/'+k+'-v4.json"')));
+  const replace=[...Object.keys(FLEET),...Object.keys(REPLACED)];
+  const lines=data.slice(start.length).split('\n').filter(l=>!replace.some(k=>l.startsWith('"models/'+k+'-v4.json"')));
   fs.writeFileSync(file,start+entries.join('\n')+'\n'+lines.join('\n'));
   const current=JSON.parse(fs.readFileSync('src/sizes.js','utf8').split('export default ')[1].split(';')[0]);
+  for(const key of Object.keys(REPLACED))delete current[key];
   fs.writeFileSync('src/sizes.js','export default '+JSON.stringify({...current,...sizes})+';\n');
 }
 // Schrift und Lizenz mitliefern, damit das Menü auch offline gleich aussieht.
@@ -28,7 +31,7 @@ const css = '/*\n'+fs.readFileSync(fontDir+'LICENSE_FONT','utf8')+'\n*/\n'+fonts
 const template = fs.readFileSync('garage.html','utf8').replace('/*GARAGE_CSS*/',()=>css);
 fs.writeFileSync('../Spiel starten.html', template);
 let src=fs.readFileSync('src/main.js','utf8');
-if(dev)src+='\nwindow.qa={getBike,select,choose,ride,garage,IDS,ready,save,cam,scene,V,I,get mode(){return mode},get view(){return view},get B(){return B},shopOpen,fitBike,shop,renderer,GP,quests,menu,spawn};';
+if(dev)src+='\nwindow.qa={get workshop(){return workshop},getBike,select,choose,ride,garage,IDS,ready,save,cam,get scene(){return mode===\'garage\'?workshop.scene:scene},V,I,rideCam,changeCamera,get world(){return world},get mode(){return mode},get view(){return view},get B(){return B},shopOpen,fitBike,shop,renderer,GP,quests,menu,spawn};';
 await build({stdin:{contents:src,resolveDir:process.cwd()+'/src',sourcefile:'main.js'},bundle:true,minify:true,format:'iife',outfile:'../game.js'});
 if (process.argv.includes('--single')) {
   let html = template;

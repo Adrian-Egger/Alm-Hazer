@@ -22,56 +22,88 @@ h1,h2,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
 <div id="load"><h1>ALM <em>HAZER</em></h1><div><i id="bar"></i></div><p id="msg">Bikes werden aus der Garage geholt</p></div>
 <main id="garage">
  <header>
-  <h1><svg viewBox="0 0 70 38" aria-hidden="true"><path fill="currentColor" d="M0 35 33 2h10L32 35H20l6-15-14 15zm36 0L47 2h10L68 35H55l-4-16-5 16z"/></svg>ALM<em>HAZER</em></h1>
+  <h1><svg viewBox="0 0 80 46" aria-hidden="true" fill="currentColor" stroke="none"><path d="M1 41 36 4H46L35 41H22l6-17-15 17zm39 0L51 4h11L79 41H64l-7-19-5 19z"/></svg><span>ALM <em>HAZER</em></span></h1>
   <nav aria-label="Hauptmenü">
-   <button id="homeB">Garage</button><button id="shopB">Werkstatt</button>
-   <button id="questB">Quests <small id="gs"></small></button><button id="recordsB">Rekorde</button>
+   <button id="homeB" aria-current="page">Garage</button>
+   <button id="shopB">Werkstatt</button>
+   <button id="questB"><kbd data-pad="Y">Q</kbd> Quests <small id="gs"></small></button>
+   <button id="recordsB">Rekorde</button>
   </nav>
-  <div class="wallet"><i>CR</i><b id="c2">0</b></div>
-  <button id="settingsB" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
+  <div class="wallet" aria-label="Credits"><i>CR</i><b id="c2">0</b></div>
+  <button id="settingsB" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
  </header>
- <section id="spec">
-  <div class="noshop selectRow"><button id="bikesB"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Bikes <b id="bikeIndex"></b></button>
-    <button id="prev" aria-label="Voriges Bike"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button>
-    <button id="next" aria-label="Nächstes Bike"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+ <section id="spec" aria-label="Dein Bike">
+  <div class="selectRow">
+   <button id="bikesB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Bikes <b id="bikeIndex"></b></button>
+   <button id="prev" aria-label="Voriges Bike" title="Voriges Bike · ←"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button>
+   <button id="next" aria-label="Nächstes Bike" title="Nächstes Bike · →"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
   </div>
-  <h2 id="bn"></h2>
-  <div class="edition"><strong id="edition"></strong><p id="bt"></p></div>
+  <div id="bikeTitle" aria-live="polite">
+   <h2 id="bn"></h2>
+   <div class="edition"><strong id="edition"></strong><p id="bt"></p></div>
+  </div>
   <ul id="bars"></ul>
   <p id="bx"></p>
- </section>
- <div class="noshop" id="startActions">
-   <button id="go" class="gas">Losfahren<svg viewBox="0 0 28 24"><path d="m2 3 6 9-6 9m9-18 6 9-6 9m9-18 6 9-6 9"/></svg></button>
-   <button id="routesB"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 16 0q0 4-8 12Q4 14 4 10Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><small>Startort</small><b id="locationName">Dorf</b></span><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+  <p id="owned" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span></span></p>
+ <div id="trickNav" hidden aria-label="Trick wählen">
+  <button data-pose="1"><kbd>1</kbd>Catwalk links</button>
+  <button data-pose="2"><kbd>2</kbd>Catwalk rechts</button>
+  <button data-pose="3"><kbd>3</kbd>Side Kick</button>
+  <button data-pose="4"><kbd>4</kbd>Seat Stand</button>
  </div>
- <section id="exhaust" hidden aria-live="polite">
-   <div><strong id="exName"></strong><strong id="exCost"></strong></div><p id="exNote"></p>
-   <button id="exBuy" class="gas">Auspuff kaufen</button>
+  <div id="exhaust" hidden aria-live="polite">
+   <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="1"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><strong id="exName"></strong><strong id="exCost"></strong></div>
+   <p id="exNote"></p>
+   <button id="exBuy">Auspuff kaufen</button>
+  </div>
  </section>
- <aside class="angle"><span><svg viewBox="0 0 24 24"><path d="M8 16C-3 15 0 7 12 7c14 0 15 9 2 9m3-4-4 4 4 4"/></svg> Zum Drehen ziehen</span>
-   <button id="walkPreview" class="noshop" aria-pressed="false" title="Catwalk in der Garage zeigen · 1 links, 2 rechts"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg>Catwalk</button>
-   <button id="riderSwitch" class="noshop"></button>
+ <aside class="angle">
+  <button id="riderSwitch" aria-pressed="false" title="Fahrer ein- und ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v5l-4 3H4zm18-8H10l3 5h8M6 17h1"/></svg>Fahrer</button>
+  <button id="walkPreview" aria-pressed="false" title="Tricks ansehen · 1 bis 4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 13 8-13 8Z" fill="currentColor" stroke="none"/></svg>Catwalk</button>
  </aside>
- <section id="shop">
-   <div class="tabs"><button id="tabT">Teile</button><button id="tabF">Farben</button></div>
-   <div id="shopIn"></div>
-   <div class="foot"><p id="note" role="status"></p><button id="buy" class="gas"></button><div class="tabs"><button id="hear">Motor anhören</button><button id="back">Fertig</button></div></div>
+ <section id="shop" aria-label="Werkstatt">
+  <div id="shopHeading"><strong id="shopName"></strong><small id="shopPS"></small></div>
+  <div class="tabs"><button id="tabT">Teile</button><button id="tabF">Farben</button></div>
+  <div id="shopIn"></div>
+  <div class="foot">
+   <p id="note" role="status"></p><button id="buy" class="gas"></button>
+   <div class="tabs"><button id="hear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zm12-1q4 4 0 8m3-11q7 7 0 14"/></svg>Motor anhören</button><button id="back">Fertig</button></div>
+  </div>
  </section>
- <dialog id="panel" aria-labelledby="panelTitle">
-  <div class="panelHead"><h2 id="panelTitle"></h2><span id="panelInfo"></span><button id="exitPanel" aria-label="Zurück" autofocus><svg viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></svg></button></div>
+ <div id="panel" aria-labelledby="panelTitle" role="region" hidden>
+  <div class="panelHead"><h2 id="panelTitle"></h2><span id="panelInfo"></span><button id="exitPanel" aria-label="Zurück" title="Zurück · Esc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14m0-14L5 19"/></svg></button></div>
   <section id="questsView" hidden>
-   <div id="qTabs"></div><div id="qList"></div>
+   <div id="qTabs" aria-label="Questgruppe"></div><div id="qList"></div>
   </section>
   <section id="routesView" hidden>
    <canvas id="routesMap" width="1100" height="1100" aria-label="Startort auf der Weltkarte"></canvas><div id="routeList"></div>
   </section>
-  <section id="bikesView" hidden>
-   <div id="bikeList"></div>
-  </section>
+  <section id="bikesView" hidden><div id="bikeList"></div></section>
   <section id="recordsView" hidden><dl id="rec"></dl></section>
-  <section id="settingsView" hidden><button id="ql"></button><button id="transmission"></button><p>Beim Ändern der Grafik startet das Spiel neu.</p>
-    <h3>Schnellstart</h3><dl id="quick"></dl>
+  <section id="settingsView" hidden>
+   <div id="settingsActions"><button id="ql"></button><button id="transmission"></button><button id="cameraSetting"></button>
+   <p>Beim Ändern der Grafik startet das Spiel neu.</p></div>
+   <div id="helpBox"><h3>Schnellstart</h3><dl id="quick"></dl></div>
   </section>
+ </div>
+ <footer>
+  <div id="hints">
+   <span class="browse"><kbd data-pad="LB">←</kbd><kbd data-pad="RB">→</kbd>Bike wechseln</span>
+   <span class="orbit"><kbd data-pad="RS">A / D</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16C-3 15 0 7 12 7c14 0 15 9 2 9m3-4-4 4 4 4"/></svg>Drehen</span>
+   <span class="stunts"><kbd data-pad="X">1–4</kbd>Tricks</span>
+   <span class="navkeys"><kbd data-pad="Kreuz">↑ ↓</kbd>Auswählen</span>
+   <span class="navkeys"><kbd data-pad="A">Enter</kbd>Bestätigen</span>
+   <button id="navBack"><kbd data-pad="B">Esc</kbd>Zurück</button>
+  </div>
+  <button id="routesB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 16 0q0 4-8 12Q4 14 4 10Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><small>Startort</small><b id="locationName">Dorf</b></span><kbd data-pad="View">M</kbd></button>
+  <button id="go" class="gas"><kbd data-pad="Menü">Enter</kbd><span>Losfahren</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 4 6 8-6 8m8-16 6 8-6 8m8-16 6 8-6 8" stroke-width="3"/></svg></button>
+ </footer>
+ <dialog id="purchase" aria-labelledby="purchaseTitle">
+  <h2 id="purchaseTitle">Kauf bestätigen</h2>
+  <p id="orderName"></p>
+  <ul id="orderList"></ul>
+  <dl><div><dt>Preis</dt><dd id="totalPrice"></dd></div><div><dt>Danach übrig</dt><dd id="leftOver"></dd></div></dl>
+  <div class="tabs"><button id="cancelOrder" autofocus><kbd data-pad="B">Esc</kbd>Abbrechen</button><button class="gas" id="confirmOrder"><kbd data-pad="A">Enter</kbd>Kaufen</button></div>
  </dialog>
 </main>
 <div class="hud" id="pinned" hidden><strong></strong><span></span><p></p><i></i></div>
@@ -84,6 +116,9 @@ h1,h2,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
 #map{left:18px;bottom:18px;width:172px;height:172px;border-radius:50%;box-shadow:0 0 0 4px var(--plate),0 0 0 6px var(--ink)}
 #top{left:18px;top:16px;display:flex;gap:8px}#top p{background:var(--plate);border-radius:5px;padding:5px 12px;font-weight:600}#top b{font:italic 800 25px/1 "Barlow Condensed","Arial Narrow",Arial;margin-left:4px;font-variant-numeric:tabular-nums}
 #cplus{display:inline-block;margin-left:6px;color:#8a5a00;font:italic 800 25px/1 "Barlow Condensed","Arial Narrow",Arial;max-width:0;opacity:0;overflow:hidden;vertical-align:-5px}#cplus.on{animation:cp 2.4s}@keyframes cp{0%{opacity:0;max-width:0}12%,75%{opacity:1;max-width:80px}100%{opacity:0;max-width:0}}
+#cameraName{left:50%;bottom:12%;transform:translate(-50%,8px) skew(-7deg);background:var(--plate);padding:8px 18px;font:italic 800 24px "Barlow Condensed",sans-serif;text-transform:uppercase;opacity:0;pointer-events:none;border-left:4px solid #e6ff24;transition:opacity .15s,transform .15s}
+#cameraName.on{opacity:1;transform:translate(-50%,0) skew(-7deg)}
+#cameraB svg{display:block}
 #tools{right:18px;top:16px;display:flex;gap:6px}#tools button{background:var(--plate);padding:0 12px;font-weight:600}
 #c:focus{outline:none}
 #mouseHint{display:none;right:18px;top:16px;background:var(--ink);color:white;align-items:center;gap:14px;padding:8px 12px;border-radius:5px;font-weight:600}
@@ -174,8 +209,9 @@ body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:
 @media(max-width:760px) and (pointer:fine){#map{width:120px;height:120px}#combo{bottom:150px;width:92vw}#combo div{font-size:40px}}
 </style>
 <div class="hud" id="top"><p>Punkte <b id="pts">0</b></p><p>Credits <b id="coins">0</b><span id="cplus"></span></p><p>Glocken <b id="bells">0</b></p></div>
-<div class="hud" id="tools"><button id="mouseLock" hidden>Shiftlock (L)</button><button id="hb">Steuerung</button><button id="openMap" aria-haspopup="dialog" aria-controls="worldMap">Karte</button><button id="snd">Ton aus</button><button id="rst">Aufstellen</button><button id="menu">Garage</button></div>
-<div class="hud" id="mouseHint"><span><kbd>M</kbd>Karte</span><span><kbd>L</kbd>Maus lösen</span><span><kbd>H</kbd>Hilfe</span><span><kbd>P</kbd>Garage</span></div>
+<div class="hud" id="tools"><button id="mouseLock" hidden>Shiftlock (L)</button><button id="cameraB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="21" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="hb">Steuerung</button><button id="openMap" aria-haspopup="dialog" aria-controls="worldMap">Karte</button><button id="snd">Ton aus</button><button id="rst">Aufstellen</button><button id="menu">Garage</button></div>
+<div class="hud" role="status" id="cameraName"></div>
+<div class="hud" id="mouseHint"><span><kbd>C</kbd>Kamera</span><span><kbd>M</kbd>Karte</span><span><kbd>L</kbd>Maus lösen</span><span><kbd>H</kbd>Hilfe</span><span><kbd>P</kbd>Garage</span></div>
 <dialog id="worldMap" aria-labelledby="mapTitle">
   <canvas id="overview" width="1225" height="1225" aria-label="Gesamtes Spielgebiet mit deinem Standort, Strecken und noch offenen Kuhglocken"></canvas>
   <section>
@@ -218,9 +254,10 @@ body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:
 <tr><td>Leertaste</td><td>Hinterbremse halten zum Absetzen oder Driften. In der Luft mit A / D drehen.</td></tr>
 <tr><td>E, Q, F, X</td><td>Superman, No Hander, Heel Clicker, Nac Nac (in der Luft halten, vorm Landen loslassen)</td></tr>
 <tr><td>M</td><td>Weltkarte öffnen und wieder schließen. Die Fahrt pausiert.</td></tr>
-<tr><td>L</td><td>Shiftlock ein oder aus. Die Fahrkamera bleibt fest hinter dem Bike.</td></tr>
+<tr><td>C</td><td>Kamera wechseln. Verfolger, Weit, Helm, Lenker, Stunt rechts, Stunt links oder Rückblick.</td></tr>
+<tr><td>L</td><td>Mauszeiger festhalten oder lösen.</td></tr>
 <tr><td>R, T, P</td><td>Aufstellen, Ton, Garage</td></tr>
-<tr><td>Xbox-Controller</td><td>RT Gas, LT Vorderbremse, A Hinterbremse, linker Stick lenken, rechter Stick vor/zurück lehnen (Wheelie). RB/LB schalten, R3 Automatik. X Superman, B No Hander, Y Heel Clicker, Steuerkreuz runter Nac Nac. Steuerkreuz rauf aufstellen, links/rechts/L3 Sitzbank-Tricks. View Karte, Menü Garage. In der Garage: Steuerkreuz Bike wählen, Y Quests, View Startort, A losfahren.</td></tr></tbody></table></div>
+<tr><td>Xbox-Controller</td><td>RT Gas, LT Vorderbremse, A Hinterbremse, linker Stick lenken, rechter Stick vor/zurück lehnen (Wheelie), seitlich kurz antippen für die Kamera. RB/LB schalten, R3 Automatik. X Superman, B No Hander, Y Heel Clicker, Steuerkreuz runter Nac Nac. Steuerkreuz rauf aufstellen, links/rechts/L3 Sitzbank-Tricks. View Karte, Menü Garage. In der Garage: Steuerkreuz oder linker Stick navigieren, A bestätigen, B zurück, Y Quests, View Startort, LB/RB Bike wechseln, rechter Stick drehen, X Tricks, Menü losfahren.</td></tr></tbody></table></div>
 <div class="hud tc" id="tl"><button data-t="l" aria-label="Links">‹</button><button data-t="r" aria-label="Rechts">›</button></div>
 <div class="hud tc" id="tr"><button data-t="trick">Trick</button><button data-t="fw">Vor</button><button data-t="back">Wheelie</button><button data-t="rear">Drift</button><button data-t="br">Bremse</button><button data-t="gas">Gas</button></div>
 <script src="daten.js"></script>

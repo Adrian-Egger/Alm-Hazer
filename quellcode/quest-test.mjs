@@ -26,7 +26,7 @@ assert.equal(item('w50').ratio,.5);
 assert.equal(item('bell').value,2);
 assert.equal(rewards.size,0);
 
-const bike = {speed:10,surf:'asphalt',x:0,z:100,lean:0,thr:1,spec:{id:'rr555',two:true},stunt:{key:0,age:0}};
+const bike = {speed:10,surf:'asphalt',x:0,z:100,lean:0,thr:1,spec:{id:'rrworks',two:true},stunt:{key:0,age:0}};
 const tricks = {act:{}};
 const step = (n=1) => { for(let i=0;i<n;i++) book.step(.05,bike,tricks); };
 book.pin('road-500');
@@ -68,7 +68,7 @@ wheelie(3);
 book.trick('w',tricks.act.w);
 assert.equal(item('catCount-5').value,1);
 
-for (const id of ['rr555','rr50','rr125','yz429','puch']) {
+for (const id of ['rrworks','rr50','rr125','yzworks','puch']) {
   bike.spec.id = id;
   wheelie(100);
   tricks.act.w.tricks.add(3).add(4);
@@ -101,7 +101,7 @@ Object.assign(bike,{x:0,z:458,man:true,tun:true,speed:40,surf:'gravel',lean:.5,t
 step(3500);
 Object.assign(bike,{surf:'dirt',tun:false});
 bike.spec.two=false;
-for (const id of ['rr555','rr50','rr125','yz429','puch','radical','voca','rr125fmf','puchti','yzfmf','ruby','midnight','factory','classic','gelse']) {
+for (const id of ['rrworks','rr50','rr125','yzworks','puch','radical','voca','rr125fmf','puchti','violet','gelse','gams','hornisse','krampus','lawine','foehn']) {
   bike.spec.id = id;
   step(3500);
 }

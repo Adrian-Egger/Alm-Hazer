@@ -1,0 +1,18 @@
+[package]
+name = "alm-hazer-native"
+version = "0.3.1"
+edition = "2024"
+publish = false
+
+[dependencies]
+hazer-sim = { path = "../sim" }
+serde_json = "1"
+tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
+wgpu = { version = "31.0.1", default-features = false, features = ["std", "dx12", "vulkan", "wgsl"] }
+pollster = "0.4"
+bytemuck = "1"
+png = "0.18"
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+winres = "0.1"

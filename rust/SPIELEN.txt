@@ -1,4 +1,4 @@
-ALM HAZER    /    WINDOWS x64    /    0.2.0    /    20 BIKES
+ALM HAZER    /    WINDOWS x64    /    0.3.1    /    16 BIKES
 
 Den ganzen Ordner entpacken und AlmHazer.exe doppelt anklicken.
 Lass WebView2Loader.dll neben der EXE. Das Spiel läuft offline und braucht
@@ -18,7 +18,19 @@ Garage
 Unter „Bikes“ wählst du das Motorrad und die Variante. Mit den Pfeilen wechselst du direkt.
 „Fahrer“ zeigt die Sitzposition. „Catwalk“ zeigt die Pose in der drehbaren Vorschau.
 Mit den Ziffern 1 bis 4 kannst du alle vier Tricks vorab ansehen.
+Zum Drehen ziehst du mit der Maus oder hältst A oder D.
+Die KTM 500 EXC Violet, Yamaha YZ450F 429 Works und Beta RR 125 2T 555 Works
+ersetzen die früheren Ausführungen. Deine gekauften Teile bleiben erhalten.
 Unter „Startort“ oder mit M wählst du eines von neun Gebieten. Drücke danach „Losfahren“.
+
+Mit Tab und Umschalt + Tab gehst du im Menü vor und zurück.
+Die Pfeiltasten bewegen den weißen Rahmen. Enter bestätigt, Esc geht zurück.
+In Listen springst du mit Bild auf und Bild ab zum Anfang und Ende.
+
+Am Xbox-Controller bewegst du den Rahmen mit dem Steuerkreuz oder dem linken Stick.
+Mit LB und RB wechselst du das Bike. In langen Listen springst du damit zum Anfang
+oder zum Ende. Mit dem rechten Stick drehst du die Vorschau. X zeigt die Tricks,
+die Menütaste startet die Fahrt. In der Werkstatt springt RB zum Kaufknopf.
 
 Quests
 Mit Q in der Garage siehst du alle 116 Aufgaben. Tippe auf eine, um sie anzupinnen.
@@ -31,7 +43,9 @@ W gibt Gas, A und D lenken. S bremst vorne, die Leertaste hinten.
 Mit P kommst du direkt zur Garage.
 
 Fahrkamera und Karte
-Die Kamera bleibt fest hinter dem Bike. In der Garage kannst du die Ansicht drehen.
+Mit C oder einem kurzen seitlichen Tipp auf den rechten Stick wechselst du
+zwischen Verfolger, Weit, Helm, Lenker, Stunt rechts, Stunt links und Rückblick.
+In den Einstellungen kannst du die Startkamera festlegen.
 Drücke M für die ganze Karte. Der rote Pfeil zeigt, wo du bist und wohin du fährst.
 Gelbe Punkte zeigen die übrigen Kuhglocken. Norden ist oben.
 Auf der Karte pausiert das Spiel. Drücke M erneut oder wähle „Weiterfahren“.
@@ -64,11 +78,19 @@ Ziehe in der Garage mit der Maus, um das rote Hexagon Angel Eye der Beta RR 125 
 Credits
 Du startest mit 500 Credits. Alle 250 gefahrenen Meter bekommst du 10 Credits.
 Auch Wheelies, Combos und Ziele bringen Credits. Sportauspuffe kaufst du in der Garage.
-Die DBR-Titananlage schaltet alle vier KTM-Dekore gemeinsam frei.
+Bei der KTM und Yamaha fährst du mit der Serienanlage gratis los.
+Unter Werkstatt > Auspuffanlage wechselst du auf DBR Titan mit FMF bei der
+KTM (1.350 CR) oder Titan mit FMF bei der Yamaha (1.150 CR).
+Hast du die Anlage bereits im alten Spiel gekauft, montierst du sie gratis.
+Vor einem Kauf siehst du den Preis und wie viele Credits dir danach bleiben.
+Gekaufte Teile montierst du gratis. Ohne Bestätigung zahlst du nichts.
 
 Werkstatt
 Pops & Bangs kostet 200 Credits, Hardcut 300 Credits pro Variante.
 Mit „Motor anhören“ kannst du beides vor dem Kauf testen.
+Unter „Farben“ wählst du einen Bereich aus oder tippst das Teil am Bike an.
+Jede Änderung kostet 60 Credits. Alle Originalfarben zusammen sind gratis.
+„Fertig“ und „Losfahren“ verwerfen unbestätigte Änderungen.
 Für Pops & Bangs gehst du bei hoher Drehzahl vom Gas. Hardcut greift am Drehzahllimit.
 Mit G schaltest du auf manuell um. Enter schaltet hoch, die rechte Umschalttaste runter.
 

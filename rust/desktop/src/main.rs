@@ -100,12 +100,15 @@ fn run(dir: PathBuf, check: bool, restore: bool) -> Result<()> {
     } else {
         save::read(&dir)
     };
-    let init = format!(
+    let mut init = format!(
         "window.almDesktop={{profile:{},check:{},restore:{restore},full:{}}};",
         serde_json::to_string(&profile)?,
         check,
         fullscreen
     );
+    if restore {
+        init.push_str(include_str!("../../check-garage.js"));
+    }
     let view = WebViewBuilder::new_with_web_context(&mut ctx)
         .with_autoplay(true)
         .with_default_context_menus(false)

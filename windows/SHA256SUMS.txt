@@ -1,0 +1,2 @@
+cce35424bf5ee286fe0774c3404c4e92c64bef06b2cd28eab8422bdbd3842480  Alm-Hazer-0.3.1-Windows.zip
+ea391bd95b83d083f0a7185bf553e178213726a09cbbd9c0e770c773ede4cfe1  Alm-Hazer-Phase-1-Windows.zip

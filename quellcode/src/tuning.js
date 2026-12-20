@@ -1,3 +1,5 @@
+import { fitExhaust } from './exhaust-kit.js';
+import { systemFor, ownsSystem } from './credits.js';
 import { engine } from './engine.js';
 import * as THREE from 'three';
 import { SPECS } from './bike.js';
@@ -28,6 +30,11 @@ export const slotsOf = id => {
   const slots = profile(id) === 'gelse' ? MOPED : SLOTS;
   // Die Auspuffanlage steckt bei den Nachbauten bereits in der Modellvariante.
   const list=FLEET[id]?slots.filter(([k])=>k!=='esd'&&k!=='hdr'):slots;
+  const system=systemFor(id);
+  if(system)list.unshift(['esd','Auspuffanlage',{
+    S:['Serie',0,'Edelstahlkrümmer und Alu-Endtopf'],
+    A:[system.name,system.price,'Geschweißter Titankrümmer und FMF 4.1']
+  }]);
   return [
     ['pops','Pops & Bangs',{S:['Serie',0,'Normaler Motorsound'],A:['Pops & Bangs',200,'Knallen und kurze Flammen beim Gaswegnehmen']}],
     ['hard','Drehzahlbegrenzer',{S:['Serie',0,'Normaler Begrenzer'],A:['Hardcut',300,'Harte Zündaussetzer und Knallen am Drehzahllimit']}],
@@ -36,13 +43,18 @@ export const slotsOf = id => {
 };
 const MG = { hdrA: .40, hdrB: .34, esdA: .10, esdB: .08, luftA: .12, mapA: .12 }, MK = { S: 2.2, A: 5.2, B: 9.6, C: 19 };
 const GAIN = { hdrA: .035, hdrB: .028, esdA: .045, esdB: .038, luftA: .02, mapA: .045, kitA: .11 };
-export const price = (id, slot, o) => Math.round(slotsOf(id).find(s => s[0] === slot)[2][o][1] * (slot==='pops'||slot==='hard'?1:F[profile(id)]) / 10) * 10;
-export const fitOf = (save, id, t) => Object.assign({ pops:'S',hard:'S',gang:'S',hdr: 'S', esd: 'S', luft: 'S', map: 'S', kit: 'S', ritz: 'S', reif: 'S' }, save.fit?.[id], t);
-export const owns = (save, id, slot, o) => o === 'S' || !!save.own?.[id]?.includes(slot + o);
+export const price = (id, slot, o) => {
+  const cost=slotsOf(id).find(s=>s[0]===slot)[2][o][1];
+  if(slot==='pops'||slot==='hard'||(slot==='esd'&&systemFor(id)))return cost;
+  return Math.round(cost*F[profile(id)]/10)*10;
+};
+export const fitOf = (save, id, t) => Object.assign({ pops:'S',hard:'S',gang:'S',hdr: 'S', esd: ownsSystem(save,id)?'A':'S', luft: 'S', map: 'S', kit: 'S', ritz: 'S', reif: 'S' }, save.fit?.[id], t);
+export const owns = (save, id, slot, o) => o === 'S' ||
+  (slot==='esd' && systemFor(id) ? ownsSystem(save,id) : !!save.own?.[id]?.includes(slot + o));
 export const power = f => 1 + Object.keys(f).reduce((s, k) => s + (GAIN[k + f[k]] || 0), 0);
 function powertrain(id,f) {
   const moped=profile(id)==='gelse';
-  const multiplier=moped ? (MK[f.kit]/MK.S)*(1+Object.keys(f).reduce((s,k)=>s+(MG[k+f[k]]||0),0)) : power(f);
+  const multiplier=moped ? (MK[f.kit]/MK.S)*(1+Object.keys(f).reduce((s,k)=>s+(MG[k+f[k]]||0),0)) : power(systemFor(id)?{...f,esd:'S'}:f);
   return engine(id,f,multiplier,f.reif==='C');
 }
 export const psOf=(id,f)=>powertrain(id,f).ps;
@@ -59,7 +71,7 @@ export function specOf(id, f) {
 }
 // Klang: Serie ist gedaempft, Zubehoer macht auf. bas/mid/pk/hi sind Filter hinter dem Motor
 export function toneOf(id, f) {
-  const sport = ['voca','radical','puchti','yzfmf','rr125fmf','ruby','midnight','classic','factory'].includes(id);
+  const sport = ['voca','radical','puchti','rr125fmf'].includes(id) || (systemFor(id)&&f.esd==='A');
   const e = sport?'A':f.esd, h = sport?'A':f.hdr; if (profile(id) === 'gelse') return { vol: (e === 'S' ? .62 : e === 'A' ? 1 : 1.08) * (h === 'S' ? .85 : 1.05) * { S: .8, A: 1, B: 1.15, C: 1.3 }[f.kit], lp: e === 'S' ? 3400 : 20000, bas: e === 'B' ? 5 : 1, mid: h === 'B' ? [340, 4] : h === 'A' ? [620, 3] : [460, 0], pk: e === 'A' ? [2900, 3] : e === 'B' ? [1100, 2.5] : [2700, 0], hi: f.luft === 'A' ? 3 : 0, pop: (f.kit === 'S' ? 0 : h === 'S' ? .2 : .55) + (f.map === 'A' && h !== 'S' ? .3 : 0), deep: 1 }; return { vol: (e === 'S' ? (id === 'foehn' ? .46 : .60) : e === 'A' ? 1 : 1.10) * (h === 'S' ? 1 : 1.05), lp: e === 'S' ? 2900 : 20000, bas: e === 'B' ? 5 : e === 'S' ? 1.5 : 0, mid: h === 'A' ? [460, 3] : h === 'B' ? [270, 4] : [460, 0], pk: e === 'A' ? [2700, 3] : e === 'B' ? [950, 2.5] : [2700, 0], hi: f.luft === 'A' ? 3 : 0, pop: Math.min(1.35, (e === 'S' ? .10 : e === 'A' ? .72 : .85) + (h === 'S' ? 0 : .06) + (f.map === 'A' ? (e === 'S' ? .25 : .42) : 0)), deep: e === 'B' ? .87 : e === 'S' ? .95 : 1.03 };
 }
 export const coinsFor = m => m < 8 ? 0 : Math.round(Math.min(m, 100) / 6 + Math.max(0, Math.min(m, 400) - 100) / 4 + Math.max(0, m - 400) / 6);
@@ -96,7 +108,9 @@ export function paint(view, id, P, hi) {
     if (/^(main|accp|shroud|side|mask)/.test(m.name)) { const o = m.userData.o, f = P.fin; m.roughness = f === 'matt' ? .95 : f === 'metallic' ? .42 : o.r; m.metalness = f === 'matt' ? 0 : f === 'metallic' ? .72 : o.m; if (m.clearcoat !== undefined) m.clearcoat = !hi || f === 'matt' ? 0 : f === 'metallic' ? 1 : o.c; }
   }
 }
-export function mount(view, f) { for (const [k, s] of [['h', f.hdr], ['e', f.esd], ['z', f.kit]]) for (const v of 'SAB') { const o = view.m.getObjectByName(k + v); if (o) o.visible = v === (k === 'z' && s === 'C' ? 'B' : s); } if (f.reif === 'C' && !view.knob) view.knob = [knobs(view.wheelF, true, view.S), knobs(view.wheelR, false, view.S)]; if (view.knob) for (const k of view.knob) k.visible = f.reif === 'C'; }
+export function mount(view, f) {
+  if(systemFor(view.S.id))fitExhaust(view,f.esd==='A');
+  for (const [k, s] of [['h', f.hdr], ['e', f.esd], ['z', f.kit]]) for (const v of 'SAB') { const o = view.m.getObjectByName(k + v); if (o) o.visible = v === (k === 'z' && s === 'C' ? 'B' : s); } if (f.reif === 'C' && !view.knob) view.knob = [knobs(view.wheelF, true, view.S), knobs(view.wheelR, false, view.S)]; if (view.knob) for (const k of view.knob) k.visible = f.reif === 'C'; }
 // Stollen fuer die Crossreifen, sitzen auf der Rundung vom Reifen
 function knobs(wheel, front, S) {
   const R = wheel.userData.radius || S.r || (front ? .30 : .305), w = S.auto ? .052 : S.base ? (front ? .055 : .069) : S.pro ? (front ? .066 : .088) : front ? .060 : .080, n = 34, st = Math.PI * 2 / n, L = [], box = new THREE.BoxGeometry(1, 1, 1), O = new THREE.Object3D(); O.rotation.order = 'XYZ';

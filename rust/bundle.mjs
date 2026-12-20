@@ -37,7 +37,7 @@ const plugin={name:'hazer-rust',setup(ctx){
  });
  ctx.onLoad({filter:/[\\/]engine\.js$/},args=>{
   const js=fs.readFileSync(args.path,'utf8');
-  const code="export function engine(id,fit,gain,knob=false){const [key,trim]=variants[id]||[id,1]; const s=request(1,{motor:motors[key],auto:key==='puch'||key==='puchti',fit,gain,trim,knob});s.red=s.limit.toLocaleString('de-AT');return s;}\n";
+  const code="export function engine(id,fit,gain,knob=false){const [key,trim]=driveOf(id,fit); const s=request(1,{motor:motors[key],auto:key==='puch'||key==='puchti',fit,gain,trim,knob});s.red=s.limit.toLocaleString('de-AT');return s;}\n";
   return {contents:"import {request} from 'hazer-bridge';\n"+between(js,'function maxSpeed(S)','export function ignition(',code)};
  });
  ctx.onLoad({filter:/[\\/]main\.js$/},args=>{
@@ -80,13 +80,14 @@ const plugin={name:'hazer-rust',setup(ctx){
 const desktop = !process.argv.includes('--test');
 const bundle=(entry,outfile)=>build({entryPoints:[entry],outfile,bundle:true,plugins:[plugin],
  format:desktop?'iife':'esm',platform:desktop?'browser':'node',minify:desktop,
- define:{WASM:JSON.stringify(wasm.toString('base64')),FIELDS:JSON.stringify(fields)}});
+ define:{WASM:JSON.stringify(wasm.toString('base64')),FIELDS:JSON.stringify(fields),
+  ...(!desktop ? {'import.meta.url':JSON.stringify(new URL('../quellcode/',import.meta.url).href)} : {})}});
 if(desktop){
  await bundle('../quellcode/src/main.js','build/game.js');
  const template=fs.readFileSync('../Spiel starten.html','utf8');
  fs.writeFileSync('build/index.html',template.replace('<script src="daten.js">','<script src="desktop.js"></script>\n<script src="daten.js">'));
 }else {
- for(const name of ['wheelie-test','catwalk-test','speed-test','quest-test','map-test']){
+ for(const name of ['rig-test','camera-test','wheelie-test','catwalk-test','speed-test','quest-test','map-test']){
   await bundle('../quellcode/'+name+'.mjs','build/'+name+'.mjs');
   await import('./build/'+name+'.mjs');
  }

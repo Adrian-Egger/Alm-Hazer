@@ -1,0 +1,170 @@
+[
+  {
+    "id": "rr555",
+    "name": "Beta RR 125 2T",
+    "variant": "555 · Carbon",
+    "typ": "Zweitakt · 125 cm³",
+    "motor": "rr555",
+    "trim": 1,
+    "two": true,
+    "pop": 7.4,
+    "wheelbase": 1.425,
+    "slip": 0.535,
+    "qs": 0,
+    "band": [
+      0.6,
+      0.73
+    ],
+    "auto": false,
+    "tail": [
+      [
+        -0.3,
+        0.65
+      ]
+    ]
+  },
+  {
+    "id": "yz429",
+    "name": "Yamaha YZ450F",
+    "variant": "429 · Serie",
+    "typ": "Viertakt",
+    "motor": "yz429",
+    "trim": 1,
+    "two": false,
+    "pop": 5.6,
+    "wheelbase": 1.489,
+    "slip": 0,
+    "qs": 0,
+    "band": [
+      0,
+      0
+    ],
+    "auto": false,
+    "tail": [
+      [
+        -0.3,
+        0.65
+      ]
+    ]
+  },
+  {
+    "id": "yzfmf",
+    "name": "Yamaha YZ450F",
+    "variant": "429 · Titan + FMF",
+    "typ": "Viertakt",
+    "motor": "yz429",
+    "trim": 1.035,
+    "two": false,
+    "pop": 5.6,
+    "wheelbase": 1.489,
+    "slip": 0,
+    "qs": 0,
+    "band": [
+      0,
+      0
+    ],
+    "auto": false,
+    "tail": [
+      [
+        -0.3,
+        0.65
+      ]
+    ]
+  },
+  {
+    "id": "ruby",
+    "name": "KTM 500 EXC",
+    "variant": "Ruby · DBR Titan",
+    "typ": "Viertakt",
+    "motor": "exc",
+    "trim": 1.055,
+    "two": false,
+    "pop": 5.4,
+    "wheelbase": 1.489,
+    "slip": 0,
+    "qs": 0.085,
+    "band": [
+      0,
+      0
+    ],
+    "auto": false,
+    "tail": [
+      [
+        -0.3,
+        0.65
+      ]
+    ]
+  },
+  {
+    "id": "midnight",
+    "name": "KTM 500 EXC",
+    "variant": "Midnight",
+    "typ": "Viertakt",
+    "motor": "exc",
+    "trim": 1.055,
+    "two": false,
+    "pop": 5.4,
+    "wheelbase": 1.489,
+    "slip": 0,
+    "qs": 0.085,
+    "band": [
+      0,
+      0
+    ],
+    "auto": false,
+    "tail": [
+      [
+        -0.3,
+        0.65
+      ]
+    ]
+  },
+  {
+    "id": "factory",
+    "name": "KTM 500 EXC",
+    "variant": "Factory",
+    "typ": "Viertakt",
+    "motor": "exc",
+    "trim": 1.055,
+    "two": false,
+    "pop": 5.4,
+    "wheelbase": 1.489,
+    "slip": 0,
+    "qs": 0.085,
+    "band": [
+      0,
+      0
+    ],
+    "auto": false,
+    "tail": [
+      [
+        -0.3,
+        0.65
+      ]
+    ]
+  },
+  {
+    "id": "classic",
+    "name": "KTM 500 EXC",
+    "variant": "Classic",
+    "typ": "Viertakt",
+    "motor": "exc",
+    "trim": 1.055,
+    "two": false,
+    "pop": 5.4,
+    "wheelbase": 1.489,
+    "slip": 0,
+    "qs": 0.085,
+    "band": [
+      0,
+      0
+    ],
+    "auto": false,
+    "tail": [
+      [
+        -0.3,
+        0.65
+      ]
+    ]
+  }
+]

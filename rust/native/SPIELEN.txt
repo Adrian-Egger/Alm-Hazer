@@ -1,0 +1,39 @@
+ALM HAZER    /    WINDOWS x64    /    FAHRPRÜFSTAND    /    PHASE 1
+
+Entpacke das ZIP und starte AlmHazer-Phase1.exe. Der Prüfstand läuft offline
+mit DirectX 12 oder Vulkan. Er benötigt keine weiteren Dateien neben der EXE.
+
+Hier testest du die Fahrphysik auf einer ebenen, geraden Testfläche.
+Das Bike links ist eine feste Vorschau. Rechts siehst du die Messwerte
+aus der laufenden Simulation. Die Kurven zeigen die letzten acht Sekunden.
+Grün ist der Winkel der Front, blau die Schräglage.
+
+Bike und Auspuff
+Mit Bild auf und Bild ab wechselst du zwischen allen 16 Einträgen.
+Im Stand oder in Pause gehen auch die Pfeile links und rechts.
+E wechselt bei KTM und Yamaha zwischen Serie und Titan mit FMF.
+Im Prüfstand ist der Wechsel kostenlos und setzt die Messung zurück.
+Die Werkstatt und dein Spielstand bleiben unberührt.
+
+Fahren
+W gibt Gas und startet eine Messung. A und D lenken.
+S bremst vorne, die Leertaste hinten.
+Mit W und der linken Umschalttaste ziehst du zum Wheelie hoch.
+Pfeil runter verlagert das Gewicht nach hinten, Pfeil hoch nach vorne.
+Mit V kannst du das Heck schleifen lassen.
+G wechselt zwischen automatischer und manueller Schaltung.
+Enter schaltet hoch, die rechte Umschalttaste runter.
+Die Zweigang-Mopeds schalten automatisch.
+
+Fenster
+P pausiert oder setzt die Messung fort. R setzt die Messung zurück.
+Bei einem Sturz drückst du R. Zum Weiterfahren nach einem Fensterwechsel
+drückst du Enter oder klickst auf „Weiter“. Halte danach W für Gas.
+L schaltet den Shiftlock um. Esc gibt die Maus frei.
+F11 oder Alt + Enter wechselt ins Vollbild und zurück. Alt + F4 beendet.
+
+Die 3D-Welt, der Fahrer, Kameras, Controller, Spielsound, Garage und Quests
+sind in der spielbaren Ausgabe AlmHazer.exe enthalten. Sie kommen in
+späteren Phasen in die native Ausgabe.
+
+Weitere Hinweise zu den Bibliotheken und Schriften stehen in NOTICES.txt.

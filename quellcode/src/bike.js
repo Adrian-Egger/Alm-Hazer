@@ -1,4 +1,5 @@
 import { installFleet } from './fleet.js';
+import { Works } from './works.js';
 import { WheeliePose } from './wheelie.js';
 import { addAngelEye } from './angel-eye.js';
 import { engine, ignition, thrust } from './engine.js';
@@ -254,6 +255,7 @@ function suitGeo(m) { // Gewichte aus Blender (9 Werte) auf die vier staerksten 
 }
 // Oberkante der Sitzbank 40 cm hinter dem Modellursprung und Steigung nach hinten.
 function saddle(S) {
+  if (S.saddle) return S.saddle;
   if (S.auto || S.cc) return {y: .787, slope: .045};
   if (S.angelEye) return {y: .941, slope: .16};
   if (S.base === 'foehn') return {y: .980, slope: .17};
@@ -281,7 +283,9 @@ export class BikeView {
     const m = this.m = gltf; this.tilt.add(m); const s = m.getObjectByName('bike').scale.x; this.s = s; m.position.set(0, -this.r0 * s, S.base ? -S.s * 1.485 / 2 : -.72 * s);
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; if (o.material.normalMap) o.material.normalMap.anisotropy = 4; if (o.material.name === 'drl') o.material.emissiveIntensity = 2.2; } });
     for (const n of ['chassis', 'swing', 'steer', 'fork', 'wheelF', 'wheelR']) { this[n] = m.getObjectByName(n); } this.b = m.getObjectByName('bike');
-    if (S.angelEye) addAngelEye(this.steer);
+    if (this.b.userData.chainPath) this.works = new Works(this.b);
+    // The new 555 already has the red hexagon built into its mask.
+    if (S.angelEye && !S.edition) addAngelEye(this.steer);
     // Seitenstaender der 500 EXC hochklappen: um den Drehpunkt am Rahmen nach hinten schwenken
     if (S.base === 'foehn') m.traverse(o => { if (!/Seitenst/.test(o.name) || /Seitenst/.test(o.parent?.name || '')) return; const py = -.11, pz = .205, a = -1.48, c = Math.cos(a), s = Math.sin(a); o.rotation.x = a; o.position.set(0, py - (py * c - pz * s), pz - (py * s + pz * c)); });
     this.frontRadius = this.wheelF.userData.radius || S.rf || S.r || .30;
@@ -304,6 +308,50 @@ export class BikeView {
     this.seat = saddle(S);
     this.hip = new V3(0, .995, .13); this.pitchT = -.42; this.twist = 0; this.foot = [0, 0]; this.p = {};
   }
+  // Cockpit views retain the skinned sleeves and gloves. Reuse the same
+  // bones and vertex buffers, with a second index buffer for arms.
+  cockpit(active) {
+    if (!!this.inCockpit === active) return;
+    this.inCockpit = active;
+    for (let i=0;i<2;i++) {
+      this.part["foot"+i].visible=!active;
+      this.part["sh"+i].visible=!active;
+    }
+    for (const me of this.suit) {
+      if (!me.outer) {
+        const g=me.outer=me.geometry, ix=g.index, skin=g.attributes.skinIndex;
+        const bones=me.skeleton.bones;
+        const sleeve=i=>{const b=bones[skin.getX(i)];return b===this.part.fa0||b===this.part.fa1||b===this.part.ua0||b===this.part.ua1;};
+        const indices=[];
+        for (let j=0;j<(ix?.count ?? skin.count);j+=3) {
+          const a=ix?ix.getX(j):j,b=ix?ix.getX(j+1):j+1,c=ix?ix.getX(j+2):j+2;
+          if(sleeve(a)||sleeve(b)||sleeve(c))indices.push(a,b,c);
+        }
+        if(indices.length) {
+          me.inner=new THREE.BufferGeometry();
+          for(const [name,attr] of Object.entries(g.attributes))me.inner.setAttribute(name,attr);
+          me.inner.setIndex(indices);
+        }
+      }
+      me.visible=!active||!!me.inner;
+      me.geometry=active&&me.inner?me.inner:me.outer;
+    }
+  }
+  // Match the projected shoulders to the eye relief of the selected lens.
+  // The target stays on the actual grip even in a tight turn.
+  cockpitArms(cam) {
+    const p=this.part;
+    const local=M4.copy(this.b.matrixWorld).invert().multiply(cam.matrixWorld).clone();
+    for(let i=0;i<2;i++) {
+      const s=i?-1:1,hand=p['hand'+i];
+      const wrist=V(this.wrist,s).applyQuaternion(hand.quaternion).add(hand.position);
+      const shoulder=new V3(.205*s,-.155,.10).applyMatrix4(local);
+      const pole=new V3(s*.82,-.82,.29).transformDirection(local);
+      if(shoulder.distanceTo(wrist)>LU+LF-.001)
+        shoulder.sub(wrist).setLength(LU+LF-.001).add(wrist);
+      limb(p['ua'+i],p['fa'+i],shoulder,wrist,LU,LF,pole);
+    }
+  }
   update(dt, B, I, idle) {
     const L = this, k = Math.min(1, dt * 9), f = B.fwd(), r = L.r0, S = L.S, sit = S.sit || [0, 0, 0];
     if (B.crash) { L.root.position.set(B.x, B.y + r, B.z); B.comp = 0; } else { L.root.position.set(B.hx, B.hy - .305 + r, B.hz); B.comp = SAG - (B.cr + B.cf) / 2; } // Steigung zuerst, dann Schraeglage, dann erst der Wheelie: so kippt das Bike zur Fahrbahn und dreht sich nicht um die eigene Achse
@@ -313,10 +361,13 @@ export class BikeView {
     const sr = B.crash ? 0 : B.cr - SAG, sf = B.crash ? 0 : B.cf - SAG; L.swing.quaternion.copy(L.sw0).premultiply(Q.setFromAxisAngle(X.set(1, 0, 0), -sr / L.armLength)); L.fork.position.y = L.fy + clamp(sf, -.10, .14);
     // Spin kommt aus der Physik in rad/s für 305 mm hinten und 300 mm vorne.
     // Umrechnen auf den tatsächlichen Abrollradius. Gabel und Schwinge bleiben unabhängig.
-    L.wr = (L.wr - B.spin * dt * .305 / L.rearRadius) % (2 * Math.PI);
+    // A 50/14 sprocket pair and a 116-link chain return to phase after
+    // 406 rear wheel turns. Wrapping at one turn makes the pinion jump.
+    L.wr = (L.wr - B.spin * dt * .305 / L.rearRadius) % (2 * Math.PI * (L.works ? 406 : 1));
     L.wf = (L.wf - B.spinF * dt * .300 / L.frontRadius) % (2 * Math.PI);
     L.wheelR.rotation.set(L.wr, 0, 0);
     L.wheelF.rotation.set(L.wf, 0, 0);
+    L.works?.update(L,B);
     const sa = B.crash ? .5 : clamp(-B.beta * .85, -.6, .6) * (B.air ? 0 : 1) - B.st * clamp(1 - B.speed / 12, .05, 1) * .5 + (B.air ? B.lean * .5 : 0) + (B.wh ? B.st * .5 * clamp(1 - B.speed / 12, .05, 1) - B.lean * .22 : 0); L.sa = lerp(L.sa || 0, sa, k); L.steer.quaternion.copy(L.q0).multiply(Q.setFromAxisAngle(Y.set(0, 1, 0), L.sa));
     if (B.crash && B.bail) return this.ragdoll(dt, B);
     // Fahrerhaltung

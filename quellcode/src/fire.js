@@ -77,12 +77,14 @@ export function outlet(id) {
     case 'puch': return [.144,.152,.805,.053];
     case 'puchti': return [.144,.201,.854,.235];
     case 'voca': return [.194,.492,.832,.38];
-    case 'rr555': return [.119,.782,.751,.525];
+    case 'rrworks': return [.162,.828,.728,.56];
     case 'radical': case 'rr50': return [.119,.798,.775,.64];
     case 'rr125': case 'rr125fmf': return [.080,.872,.922,.51];
     case 'gelse': return [.15,.341,.925,.20];
     case 'krampus': case 'hornisse': return [.15,.825,.696,.22];
     case 'gams': case 'lawine': return [.172,.796,.678,.325];
+    case 'violet': return [.165,.836,.761,.48];
+    case 'yzworks': return [.165,.836,.758,.48];
     case 'foehn': return [.182,.822,.735,.37];
     default: return [.075,.917,.984,.505];
   }

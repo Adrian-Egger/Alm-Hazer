@@ -6,7 +6,7 @@ import { isWheelie } from './src/wheelie.js';
 const flat = { ground: () => ({ type: 'asphalt', h: 0 }), near() {}, boxes: [] };
 const dt = 1 / 120;
 const pull = { gas: 1, body: 1, brake: 0, rear: 0, steer: 0, pose: '' };
-function bike(id = 'rr555') {
+function bike(id = 'rrworks') {
   const b = new Bike(flat);
   b.spec = specOf(id, fitOf({}, id));
   b.reset(0, 0, 0);
@@ -27,7 +27,7 @@ for (const id of Object.keys(SPECS)) {
   assert.ok(uncorrected.crash && angle(uncorrected) > 1, id);
 
   const b = bike(id);
-  assert.equal(!!b.spec.angelEye, id === 'rr555');
+  assert.equal(!!b.spec.angelEye, id === 'rrworks');
   ride(b, .25, {body: 0, gas: 0});
   b.stunt.toggle(3, b);
   assert.equal(b.stunt.selected, 0);

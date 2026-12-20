@@ -6,19 +6,20 @@ Die Garage zeigt die Spitzenwerte der im Spiel hinterlegten Kurven. Die Drehmome
 
 | Modell und Ausführung | PS | Nm | km/h im Spiel |
 | --- | ---: | ---: | ---: |
-| Puch Turbo Serie | 2,1 | 3,6 | 45 |
+| Puch Turbo Serie | 2,1 | 3,5 | 45 |
 | Puch Turbo Titan Sport | 3,0 | 3,9 | 56 |
 | Beta RR 50 Track | 1,5 | 2,0 | 45 |
 | Beta RR 50 Radical | 6,8 | 5,3 | 78 |
-| Beta RR 50 VOCA | 7,7 | 5,6 | 82 |
+| Beta RR 50 VOCA | 7,7 | 5,5 | 82 |
 | Beta RR 125 4T | 15,0 | 12,0 | 107 |
 | Beta RR 125 4T Titan und FMF | 15,6 | 12,4 | 108 |
-| Beta RR 125 2T Nr. 555 | 31,8 | 20,6 | 139 |
-| Yamaha YZ450F 429 | 56,1 | 45,8 | 162 |
-| Yamaha YZ450F 429 Titan und FMF | 58,0 | 47,4 | 162 |
-| KTM 500 EXC DBR und FMF, vier Dekore (aufgemacht) | 60,6 | 57,3 | 173 |
+| Beta RR 125 2T 555 Works | 31,8 | 20,6 | 139 |
+| Yamaha YZ450F 429 Works | 56,1 | 45,8 | 162 |
+| Yamaha YZ450F 429 Works Titan und FMF | 58,0 | 47,4 | 162 |
+| KTM 500 EXC Violet Serie | 57,4 | 54,3 | 171 |
+| KTM 500 EXC Violet DBR Titan und FMF | 60,6 | 57,3 | 173 |
 
-Die KTM-Dekore teilen sich einen Motor. Die Yamaha erreicht mit beiden Anlagen das gleiche Übersetzungslimit, mit der Sportanlage beschleunigt sie im oberen Drehzahlbereich stärker.
+Bei der KTM und der Yamaha bestimmt die montierte Anlage die Motorabstimmung. Die Yamaha erreicht mit beiden Anlagen das gleiche Übersetzungslimit, mit der Sportanlage beschleunigt sie im oberen Drehzahlbereich stärker.
 
 ## Datenbasis
 
@@ -30,4 +31,4 @@ Bei den kleinen Serienmotoren fließt ein geschätzter Antriebsverlust ein. Desh
 
 ## Nachmessen
 
-Nach `npm ci` im Ordner `quellcode` startet `node speed-test.mjs` die Tests. Die Simulation fährt alle 20 Varianten mit Vollgas auf einer ebenen, endlosen Asphaltstrecke. Der Test überprüft außerdem die Abbuchung von Credits, den gemeinsamen KTM-Kauf, die Knallfolgen und den Zündaussetzer.
+Nach `npm ci` im Ordner `quellcode` startet `node speed-test.mjs` die Tests. Die Simulation fährt alle 16 Einträge und die beiden Wechselanlagen an KTM und Yamaha mit Vollgas auf einer ebenen, endlosen Asphaltstrecke. Der Test überprüft außerdem die Abbuchung von Credits, die Wechselanlagen, die Knallfolgen und den Zündaussetzer.

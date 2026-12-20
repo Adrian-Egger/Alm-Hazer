@@ -136,8 +136,8 @@ const classics = {
 };
 const family = {
   puch:'puch', puchti:'puch', rr50:'rr50', radical:'rr50', voca:'rr50',
-  rr125:'rr125', rr125fmf:'rr125', rr555:'rr555',
-  yz429:'yamaha', yzfmf:'yamaha', ruby:'ktm', midnight:'ktm', factory:'ktm', classic:'ktm',
+  rr125:'rr125', rr125fmf:'rr125',
+  violet:'ktm', yzworks:'yamaha', rrworks:'rr555',
 };
 const races = ['kart','cross','drag'];
 const format = new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});

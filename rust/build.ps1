@@ -1,14 +1,8 @@
 param([string]$ToolsDirectory)
 $ErrorActionPreference = 'Stop'
-if ($ToolsDirectory) {
-    $binRoot = (Resolve-Path -LiteralPath $ToolsDirectory).Path
-    $env:RUSTUP_HOME = "$binRoot/rustup"
-    $env:CARGO_HOME = "$binRoot/cargo"
-    $env:PATH = "$binRoot/cargo/bin;$binRoot/mingw64/bin;$binRoot/mingw/bin;$env:PATH"
-}
-function Assert-BuildResult([string]$stage) {
-    if ($LASTEXITCODE -ne 0) { throw "$stage failed ($LASTEXITCODE)" }
-}
+. "$PSScriptRoot/build-env.ps1"
+Set-AlmToolchain $ToolsDirectory
+$originalFlags = $env:CARGO_ENCODED_RUSTFLAGS
 function Test-GameLaunch([string]$mode) {
     $log = Join-Path $env:LOCALAPPDATA 'AlmHazer/Diagnostics/verify.txt'
     $p = Start-Process -FilePath "$dest/AlmHazer.exe" -WorkingDirectory $dest -WindowStyle Hidden -ArgumentList $mode -PassThru
@@ -20,9 +14,7 @@ function Test-GameLaunch([string]$mode) {
 }
 Push-Location $PSScriptRoot
 try {
-    if ((rustc -vV) -notcontains 'host: x86_64-pc-windows-gnu') {
-        throw 'Use the x86_64-pc-windows-gnu rustup toolchain. See README.md.'
-    }
+    Set-AlmBuildFlags
     if ((rustup target list --installed) -notcontains 'wasm32-unknown-unknown') {
         rustup target add wasm32-unknown-unknown
         Assert-BuildResult 'Rust Wasm target'
@@ -31,11 +23,9 @@ try {
         Push-Location ../quellcode
         try { npm.cmd ci; Assert-BuildResult npm } finally { Pop-Location }
     }
-    $link = (Get-Command ld.lld.exe).Source
-    $lld = (New-Item -ItemType Directory -Force target/lld).FullName
-    foreach ($name in 'ld.exe','ld.lld.exe') {
-        Copy-Item -LiteralPath $link -Destination "$lld/$name" -Force
-    }
+    Push-Location ../quellcode
+    try { node offline.mjs; Assert-BuildResult 'Offline garage' } finally { Pop-Location }
+    $lld = Get-AlmLinker
     cargo test -p hazer-sim --locked
     Assert-BuildResult 'Physics tests'
     cargo build --release --locked -p hazer-sim --target wasm32-unknown-unknown
@@ -62,4 +52,7 @@ try {
     Test-GameLaunch '--verify-save'
     Compress-Archive -LiteralPath $dest -DestinationPath "dist/Alm-Hazer-Rust-Windows.zip" -Force -CompressionLevel Optimal
     Write-Output "$dest/AlmHazer.exe"
-} finally { Pop-Location }
+} finally {
+    $env:CARGO_ENCODED_RUSTFLAGS = $originalFlags
+    Pop-Location
+}

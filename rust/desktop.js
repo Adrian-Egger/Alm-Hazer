@@ -20,7 +20,7 @@
  full.onclick=()=>post('full');
  exit.textContent='Spiel beenden';
  exit.onclick=()=>post('quit');
- $('settingsView').prepend(full,exit);
+ full.id='fullscreen';exit.id='quit';$('settingsActions').prepend(full,exit);
  $('settingsB').title='Einstellungen · Vollbild · Beenden';
  document.title='Alm Hazer';
  addEventListener('keydown',e=>{
@@ -42,8 +42,10 @@
      if(!model.wheelF || !model.wheelR || !model.r)throw Error('Missing bike parts '+id);
      assets++;
     }
-    if(assets!==20)throw Error('Incomplete bike list');
-    post('verify:OK '+JSON.stringify({restored:true,credits:game.save.coins,quests:game.save.quests.done,assets}));
+    if(assets!==16)throw Error('Incomplete bike list');
+    const credits=game.save.coins;
+    const input=await window.checkGarage(game);
+    post('verify:OK '+JSON.stringify({restored:true,credits,quests:game.save.quests.done,assets,input}));
     return;
    }
    $('walkPreview').click();

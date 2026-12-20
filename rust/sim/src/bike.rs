@@ -184,6 +184,36 @@ fn sign(x: f64) -> f64 {
 }
 
 impl Bike {
+    /// Origin at the rear tyre's contact point, just as in Bike.reset.
+    /// The legacy Wasm adapter continues to initialise its own frame.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn spawn(track: &impl Track, x: f64, z: f64, yaw: f64, wheelbase: f64) -> Self {
+        let mut b = Self {
+            x,
+            z,
+            yaw,
+            y: track.height(x, z),
+            L: wheelbase,
+            XF: wheelbase - XR,
+            rpm: 0.16,
+            cr: SAG,
+            cf: SAG,
+            Fr: 5.,
+            Ff: 5.,
+            ..Self::default()
+        };
+        let (fx, fz) = b.forward();
+        b.P = (track.height(x + fx * wheelbase, z + fz * wheelbase) - b.y).atan2(wheelbase);
+        b.Pg = b.P;
+        b.Ps = b.P;
+        let (s, c) = b.P.sin_cos();
+        b.cx = x + fx * (XR * c - HY * s);
+        b.cz = z + fz * (XR * c - HY * s);
+        b.Y = b.y + RW + XR * s + HY * c;
+        b.place();
+        b
+    }
+
     pub(crate) fn forward(&self) -> (f64, f64) {
         (-self.yaw.sin(), -self.yaw.cos())
     }
