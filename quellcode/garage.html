@@ -28,6 +28,7 @@ h1,h2,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
    <button id="shopB">Werkstatt</button>
    <button id="questB"><kbd data-pad="Y">Q</kbd> Quests <small id="gs"></small></button>
    <button id="recordsB">Rekorde</button>
+   <button id="motorB" title="Motor zerlegen · Übung (E)">Motor</button>
   </nav>
   <div class="wallet" aria-label="Credits"><i>CR</i><b id="c2">0</b></div>
   <button id="settingsB" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
@@ -112,6 +113,16 @@ h1,h2,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
 <style>
 .hud{position:fixed;pointer-events:none}.hud button{pointer-events:auto}
 #sp{right:18px;bottom:18px;background:var(--plate);border-radius:7px;padding:8px 16px 12px;width:226px;box-shadow:inset 0 0 0 3px var(--ink)}
+#engTemp{display:block;color:#aab8c6;font:700 15px/1 "Barlow Condensed",sans-serif;text-align:right;margin-top:8px;letter-spacing:.025em}
+#engTemp.hot{color:#ff735e}
+#engHud:not([hidden]){position:fixed;left:50%;bottom:clamp(115px,16vh,200px);transform:translateX(-50%);z-index:5;pointer-events:auto;
+ background:#0b141ff2;border:1px solid #d5f94e77;box-shadow:0 6px 18px #0005;color:#dbff41;
+ font:italic 800 20px/1.1 "Barlow Condensed",Arial,sans-serif;text-align:center;padding:10px 20px;white-space:pre-line}
+#engHud:hover,#engHud:focus-visible{background:#dbff41;color:#0a1018}
+@media(pointer:coarse){
+ #engTemp{font-size:13px;margin-top:5px}
+ #engHud:not([hidden]){bottom:calc(50% - 1em);width:max-content;max-width:62vw;font-size:17px}
+}
 #sp div{display:flex;align-items:baseline;justify-content:space-between}#kmh{font:italic 800 74px/.85 "Barlow Condensed","Arial Narrow",Arial;font-variant-numeric:tabular-nums}#gear{font:italic 800 46px/.9 "Barlow Condensed","Arial Narrow",Arial;color:var(--red)}
 .rp{height:11px;background:#14161b22;margin-top:8px;overflow:hidden;border-radius:2px}#rpm{display:block;height:100%;background:var(--ink);transform-origin:0 0}#rpm.pb{background:#f07800}.rp{position:relative}#pbz{position:absolute;top:0;right:0;height:4px;background:#ffb400}#rpm.red{background:var(--red)}
 #map{left:18px;bottom:18px;width:172px;height:172px;border-radius:50%;box-shadow:0 0 0 4px var(--plate),0 0 0 6px var(--ink)}
@@ -191,6 +202,10 @@ h1,h2,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
 #bal:after{top:0;width:2px;height:100%;background:#14161b88}
 #ba{position:absolute;z-index:1;top:-5px;width:5px;height:22px;border-radius:2px;transform:translateX(-50%);background:var(--ink);box-shadow:0 0 0 2px #fff,0 1px 6px #0008}
 #bal.scraping #ba{background:#ffbb22}
+#scrapeCue{position:absolute;top:21px;left:50%;transform:translateX(-50%);white-space:nowrap;min-width:146px;padding:4px 11px 6px;background:#10141eee;color:white;text-align:center;font:italic 800 17px/1 "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;--cue:#daff37}
+#scrapeCue:after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--load,0%);background:var(--cue)}
+#bal.hot #scrapeCue{--cue:#ff524c;color:#fff4ea}
+#tr [data-t="scrape"]{position:absolute;right:0;bottom:calc(100% + 8px);font-size:15px}
 #bal.hot #ba{background:var(--red)}
 .sag{position:fixed;left:0;top:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .18s;background:#fff;color:#14161b;border:3px solid #c4161d;border-radius:14px;padding:6px 13px 7px;font:700 19px/1.15 "Barlow Condensed","Arial Narrow",Arial,sans-serif;max-width:230px;text-align:center}.sag.nett{border-color:#2f7a3c}.sag.on{opacity:1}.sag:after{content:"";position:absolute;left:50%;bottom:-10px;width:13px;height:13px;margin-left:-8px;background:#fff;border:solid #c4161d;border-width:0 3px 3px 0;transform:rotate(45deg)}.sag.nett:after{border-color:#2f7a3c}body.garage .sag{display:none}
 body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:top}
@@ -238,17 +253,19 @@ body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:
   <div><button id="continueRide" autofocus>Weiterfahren</button><button id="pauseGarage">Garage</button></div>
 </dialog>
 <canvas class="hud" id="map" width="344" height="344" aria-label="Karte"></canvas>
-<div class="hud" id="sp"><div><span id="kmh">0</span><span>km/h</span><span id="gear">1</span></div><div class="rp"><i id="rpm" style="width:100%"></i><b id="pbz"></b></div></div>
+<div class="hud" id="sp"><div><span id="kmh">0</span><span>km/h</span><span id="gear">1</span></div><div class="rp"><i id="rpm" style="width:100%"></i><b id="pbz"></b></div><small id="engTemp"></small></div>
+<button class="hud" id="engHud" hidden></button>
 <div class="hud" id="combo"><p id="cl"></p><div><span id="cp"></span><span id="cm"></span></div><i><b id="ct"></b></i></div>
-<div class="hud" id="bal"><i id="ba"></i></div>
+<div class="hud" id="bal"><i id="ba"></i><span id="scrapeCue" hidden></span></div>
 <div class="hud" id="lap"></div>
 <div class="hud" id="toast" role="status"></div><div class="hud" id="why"></div>
 <div class="hud" id="help"><table><tbody>
 <tr><td>W / S</td><td>Gas / Vorderbremse</td></tr><tr><td>A / D</td><td>Lenken</td></tr>
+<tr><td>E</td><td>Im gelben Ring mit E oder Y am Controller in die Werkstatt. In der Garage öffnet E eine kostenlose Übung am Motor. H zeigt die Steuerung.</td></tr><tr><td>B</td><td>Mit Motorschaden kannst du mit W schieben oder dich für bis zu 150 CR abschleppen lassen. Auf dem Controller geht das mit Y.</td></tr>
 <tr><td>Shift links oder Pfeil runter</td><td>Mit W hochziehen, dann Shift oder ↓ halten. In der Luft machst du einen Backflip.</td></tr>
 <tr><td>▼ Kipppunkt</td><td>Fällt die Front, gib kurz Gas. Kippt sie nach hinten, tippe die Leertaste an.</td></tr>
 <tr><td>Wheelie-Tricks<br>auf der Sitzbank</td><td><div class="tricks"><span><kbd>1</kbd> Catwalk links</span><span><kbd>2</kbd> Catwalk rechts</span><span><kbd>3</kbd> Side Kick</span><span><kbd>4</kbd> Seat Stand</span></div>Mit derselben Taste wieder ausschalten.</td></tr>
-<tr><td>V</td><td>Zum Schleifen weiter hochziehen. Mit der Hinterbremse abfangen.</td></tr>
+<tr><td>V</td><td>Im Wheelie V halten. Du kannst Shift loslassen. Wenn der Balken rot wird, mit Leertaste abfangen.</td></tr>
 <tr><td>Enter, Shift rechts</td><td>Selber rauf- und runterschalten. G: Automatik</td></tr>
 <tr><td>S + W im Stand</td><td>Voll in den Begrenzer drehen</td></tr>
 <tr><td>Pfeil rauf</td><td>Nach vorn lehnen, mit S ein Stoppie</td></tr>
@@ -258,9 +275,9 @@ body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:
 <tr><td>C</td><td>Kamera wechseln. Verfolger, Weit, Helm, Lenker, Stunt rechts, Stunt links oder Rückblick.</td></tr>
 <tr><td>L</td><td>Mauszeiger festhalten oder lösen.</td></tr>
 <tr><td>R, T, P</td><td>Aufstellen, Ton, Garage</td></tr>
-<tr><td>Xbox-Controller</td><td>RT Gas, LT Vorderbremse, A Hinterbremse, linker Stick lenken, rechter Stick vor/zurück lehnen (Wheelie), seitlich kurz antippen für die Kamera. RB/LB schalten, R3 Automatik. X Superman, B No Hander, Y Heel Clicker, Steuerkreuz runter Nac Nac. Steuerkreuz rauf aufstellen, links/rechts/L3 Sitzbank-Tricks. View Karte, Menü Garage. In der Garage: Steuerkreuz oder linker Stick navigieren, A bestätigen, B zurück, Y Quests, View Startort, LB/RB Bike wechseln, rechter Stick drehen, X Tricks, Menü losfahren.</td></tr></tbody></table></div>
+<tr><td>Xbox-Controller</td><td>RT Gas, LT Vorderbremse, A Hinterbremse, linker Stick lenken, rechter Stick vor/zurück lehnen (Wheelie), seitlich kurz antippen für die Kamera. RB/LB schalten, R3 Automatik. X Superman, B No Hander, Y Heel Clicker, Steuerkreuz runter im Wheelie zum Scrapen, in der Luft Nac Nac. Steuerkreuz rauf aufstellen, links/rechts/L3 Sitzbank-Tricks. View Karte, Menü Garage. In der Garage: Steuerkreuz oder linker Stick navigieren, A bestätigen, B zurück, Y Quests, View Startort, LB/RB Bike wechseln, rechter Stick drehen, X Tricks, Menü losfahren.</td></tr></tbody></table></div>
 <div class="hud tc" id="tl"><button data-t="l" aria-label="Links">‹</button><button data-t="r" aria-label="Rechts">›</button></div>
-<div class="hud tc" id="tr"><button data-t="trick">Trick</button><button data-t="fw">Vor</button><button data-t="back">Wheelie</button><button data-t="rear">Drift</button><button data-t="br">Bremse</button><button data-t="gas">Gas</button></div>
+<div class="hud tc" id="tr"><button data-t="scrape">Scrape</button><button data-t="trick">Trick</button><button data-t="fw">Vor</button><button data-t="back">Wheelie</button><button data-t="rear">Drift</button><button data-t="br">Bremse</button><button data-t="gas">Gas</button></div>
 <script src="daten.js"></script>
 <script src="game.js"></script>
 </body>

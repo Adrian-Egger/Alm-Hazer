@@ -75,6 +75,9 @@ impl Run {
         }
     }
     pub fn tick(&mut self, model: &Model, input: Controls) {
+        self.tick_version::<false>(model, input);
+    }
+    pub fn tick_version<const LEGACY: bool>(&mut self, model: &Model, input: Controls) {
         self.ticks += 1;
         let b = &mut self.bike;
         if b.crash != 0. {
@@ -82,7 +85,7 @@ impl Run {
             return;
         }
         let surface = self.road.surface;
-        let status = b.step(DT, input, &model.setup, &mut self.road, surface);
+        let status = b.step_version::<LEGACY>(DT, input, &model.setup, &mut self.road, surface);
         let hit = status == 0 && b.collide(&mut self.road, &mut self.contacts) != 0;
         if (status != 0 && status != 8) || hit {
             // A reproducible pair replaces the host's two random values in

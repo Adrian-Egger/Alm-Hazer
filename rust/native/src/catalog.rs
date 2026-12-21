@@ -87,7 +87,7 @@ fn make(doc: &Value, bike: &Value, plate: usize) -> Model {
         two: bit(&bike["two"]),
         drag: number(&engine["c"]),
         pop: number(&bike["pop"]),
-        grip: [1.; 4],
+        grip: [1.; 5],
         ..Setup::default()
     };
     let gears = engine["g"].as_array().unwrap();

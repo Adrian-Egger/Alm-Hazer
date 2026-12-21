@@ -115,4 +115,17 @@ ride(scrape, 1.3, {scrape:true});
 assert.ok(scrape.scr > 0);
 ride(scrape, .48, {gas: 0, rear: 1});
 assert.ok(scrape.om < 0 && !scrape.scr);
-console.log('Manuelle Balance, Hinterbremse, Schleifen und Tricks geprüft.');
+// Weit hinter dem Kipppunkt überschlägt es das Bike rasch, mit V wird geschliffen.
+for (const v of [false, true]) {
+  const b = bike();
+  let t = 0, crossed = -1;
+  for (; t < 6 && !b.crash; t += dt) {
+    const gas = Number(angle(b) < TIPPING_ANGLE + .25);
+    b.step(dt, {...pull, gas, scrape: v});
+    if (crossed < 0 && angle(b) > TIPPING_ANGLE + .25) crossed = t;
+  }
+  if (v) assert.ok(!b.crash || b.why !== 'Hintn obi' || t - crossed > 2, 'scrape');
+  else assert.ok(b.crash && b.why === 'Hintn obi' && t - crossed > .9 && t - crossed < 3, 'loop ' + (t - crossed));
+  if (!v) console.log('Überschlag nach', (t - crossed).toFixed(2), 's');
+}
+console.log('Manuelle Balance, Hinterbremse, Schleifen, Überschlag und Tricks geprüft.');

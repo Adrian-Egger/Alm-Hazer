@@ -19,25 +19,42 @@ export const SPECS = {
 installFleet(SPECS);
 for(const [id,spec] of Object.entries(SPECS))Object.assign(spec,engine(id,{kit:'S'},1));
 const PHI0 = .80, K2 = 1.32;
-export const TIPPING_ANGLE = Math.PI / 2 - PHI0;
+// Befestigung des Hecks am Rahmen, relativ zur Hinterachse (vor, hoch) in Metern.
+export function tailPivot(S) {
+  const pts = S.tail || [[-.285 * S.s, .49 * S.s], [-.237 * S.s, .655 * S.s]];
+  return [Math.min(...pts.map(p => p[0])) + .42, .5];
+}
+export const TIPPING_ANGLE = Math.PI / 2 - PHI0, LOOP_MARGIN = .34;
 
 // Der Schwerpunkt über der Hinterachse ist ein instabiles Gleichgewicht.
 // Vor dem Kipppunkt zieht die Schwerkraft die Front runter, dahinter steigt
 // sie weiter. Gedämpft wird nur die Drehgeschwindigkeit.
-function wheelieAcceleration(th, om, speed, throttle, body, rear, scrape, pullTime, brakeTime) {
-  const pull = Math.max(0, body) * sstep(.15, 0.85, speed);
+function wheelieAcceleration(th, om, speed, throttle, body, rear, scrape, pullTime, brakeTime, calm = scrape) {
+  // V übernimmt den Zug erst im laufenden Wheelie. Nach vorne lehnen
+  // oder die Hinterbremse betätigen hat immer Vorrang vor der Hilfe.
+  const assist = scrape && body >= 0 ? sstep(.34, .57, th) * sstep(1.2, 2.8, speed) : 0;
+  const pull = Math.max(assist * .98, body, 0) * sstep(.15, .85, speed);
   // Der Zug am Lenker dauert nur so lange wie der erste Lastwechsel.
   // Gas und Bremse haben danach über den gesamten Winkel denselben Hebel.
   const stroke = 1 - sstep(.14, 0.46, pullTime);
   const torque = throttle * (1.08 + 11.8 * stroke * pull) * (1 - rear);
-  const weight = (scrape ? 1.65 * pull : 0) - 3.15 * (1 - pull) + 2.4 * Math.min(0, body);
+  const guide = assist * (1 - rear);
+  const weight = guide * (2.16 - .5 * sstep(1, 1.4, th)) * pull - 3.15 * (1 - pull) + 2.4 * Math.min(0, body);
   const brake = rear * (3.15 + 6.9 * sstep(.15, .38, brakeTime));
   const gravity = 1.85 * Math.sin(th - TIPPING_ANGLE);
-  return gravity + torque + weight - brake - (4 + 3.3 * Math.abs(om)) * om;
+  // Deutlich hinter dem Kipppunkt hält den Fahrer nichts mehr: die Front kommt
+  // schnell und ungebremst. Schleifen (V oder Heck am Boden) und die Hinterbremse
+  // fangen das Bike weiterhin ab.
+  const over = calm ? 0 : Math.max(0, th - TIPPING_ANGLE - LOOP_MARGIN) * (1 - rear);
+  // progressiv: knapp drüber kippt es langsam weiter und bleibt rettbar, weit drüber ist es vorbei
+  // Am Heck nur die Aufwärtsbewegung dämpfen. Ein verspäteter Druck
+  // auf V kann etwas Schwung abfangen, aber keinen Überschlag zurücksetzen.
+  const damp = guide * sstep(1, 1.38, th) * Math.max(0, om) * (1.1 + 6 * sstep(.72, 1.8, om));
+  return gravity - damp + over * 14 + over * over * 60 + torque + weight - brake - (4 + 3.3 * Math.abs(om)) * om / (1 + 7 * over);
 }
 // Fahrwerk, alles je kg Masse: Radstand -XR..XF um den Schwerpunkt, Hoehe HC, statisch SAG eingefedert, Federweg CM
 const XR = .70, HC = .64, RW = .305, SAG = .10, CM = .27, HY = HC - RW, EXT = HY + SAG, KI = .30, KR = 52, KF = 46;
-const MU = { asphalt: 1, gravel: .66, dirt: .74, grass: .56 };
+const MU = { asphalt: 1, gravel: .66, dirt: .74, grass: .56, mud: .42 };
 
 export class Bike {
   constructor(world) { this.w = world; this.ev = []; this.spec = SPECS.gams; this.reset(-12, 154, -1.35); }
@@ -46,6 +63,7 @@ export class Bike {
     this.why = '';
     this.rearHold = 0;
     this.pullTime = 0;
+    this.scrHit = undefined; this.overrev = 0; this.missT = 0;
     Object.assign(this, { x, z, yaw, vx: 0, vz: 0, P: 0, om: 0, stop: 0, som: 0, lean: 0, st: 0, thr: 0, gear: 0, rpm: .16, air: false, airT: 0, vy: 0, crash: 0, beta: 0, spin: 0, spinF: 0, cutTimer:0, cutCount:0, cut:false, limiterHold:0, flip: 0, rot: 0, yawV: 0, surf: 'asphalt', shift: 0, pose: 0, poseK: '', slideV: 0, lrV: 0, bail: null, cr: SAG, cf: SAG, Fr: 5, Ff: 5, off: 0, fT: 0, acc: 0, wh: false, scr: 0, press: 0, hitOm: 0 });
     this.L = 1.485 * this.spec.s; this.XF = this.L - XR; this.y = this.gh(x, z); const f = this.fwd(); this.Pg = this.Ps = this.P = Math.atan2(this.gh(x + f.x * this.L, z + f.z * this.L) - this.y, this.L);
     const c = Math.cos(this.P), s = Math.sin(this.P); this.cx = x + f.x * (XR * c - HY * s); this.cz = z + f.z * (XR * c - HY * s); this.Y = this.y + RW + XR * s + HY * c; this.place();
@@ -58,17 +76,28 @@ export class Bike {
   fwd() { return { x: -Math.sin(this.yaw), z: -Math.cos(this.yaw) }; }
   get speed() { return Math.hypot(this.vx, this.vz); }
 
+  // Verbogenes oder abgerissenes Heck verschiebt den Schleifpunkt.
+  tailPoint(a, b) {
+    const [pa, pb] = tailPivot(this.spec), t = this.tailBend || 0, cut = this.tailCut ? .38 : 1;
+    const da = (a - pa) * cut, db = (b - pb) * cut, c = Math.cos(t), s = Math.sin(t);
+    return [pa + da * c + db * s, pb - da * s + db * c];
+  }
+  rollMiss(dt) {
+    if (!this.missRate || this.dead) { this.missT = 0; return; }
+    this.missT = Math.max(0, (this.missT || 0) - dt);
+    if (!this.missT && Math.random() < this.missRate * dt) this.missT = .07 + Math.random() * .08;
+  }
   step(dt, I) {
     const S = this.spec, w = this.w; if (S.auto) this.man = false; if (this.gear >= S.g.length) this.gear = S.g.length - 1;
     if (this.crash) { this.stepCrash(dt); return; }
     let f = this.fwd(), r = { x: -f.z, z: f.x };
     let vf = this.vx * f.x + this.vz * f.z, vs = this.vx * r.x + this.vz * r.z; const v = Math.hypot(vf, vs);
-    this.st += clamp(I.steer - this.st, -dt * 5.5, dt * 5.5); this.thr += clamp(I.gas - this.thr, -dt * 9, dt * 5);
+    this.st += clamp(I.steer - this.st, -dt * 5.5, dt * 5.5); this.thr += clamp(I.gas - this.thr, -dt * 9, dt * 5); if (this.dead) this.thr = 0;
     const G0 = w.ground(this.x, this.z); this.surf = G0.type;
     const mu = MU[G0.type] * (S.mu ? S.mu[G0.type] || 1 : 1);
     // Getriebe, automatisch
     const gs = S.g; if (this.shift > 0) this.shift -= dt; else if (this.man) { // selber schalten
-      const w = Math.sign(this.want || 0); this.want = (this.want || 0) - w; if (w > 0 && this.gear < gs.length - 1) { this.gear++; this.shift = S.qs || .12; this.emit('shift'); } else if (w < 0 && this.gear) { this.gear--; this.shift = .07; const o = vf / gs[this.gear] - 1; if (o > .04 && !this.air) { this.emit('ueberdreht', o); this.kick = (Math.abs(this.st) > .15 ? Math.sign(this.st) : Math.abs(this.lean) > .08 ? Math.sign(this.lean) : Math.random() < .5 ? 1 : -1) * Math.min(1, .45 + o * 1.1); } this.emit('down'); }
+      const w = Math.sign(this.want || 0); this.want = (this.want || 0) - w; if (w > 0 && this.gear < gs.length - 1) { this.gear++; this.shift = S.qs || .12; this.emit('shift'); } else if (w < 0 && this.gear) { this.gear--; this.shift = .07; const o = vf / gs[this.gear] - 1; if (o > .04 && !this.air) { this.emit('ueberdreht', o); this.overrev = Math.max(this.overrev || 0, o); this.kick = (Math.abs(this.st) > .15 ? Math.sign(this.st) : Math.abs(this.lean) > .08 ? Math.sign(this.lean) : Math.random() < .5 ? 1 : -1) * Math.min(1, .45 + o * 1.1); } this.emit('down'); }
     } else {
       // Bei Vollgas einen kurzen Zündaussetzer abwarten, dann schalten.
       const hardShift=S.hard && this.thr>.88 && !this.air && this.gear<gs.length-1;
@@ -80,6 +109,7 @@ export class Bike {
     if (this.hitT > 0 && tr < .9) tr = Math.min(.93, tr + .10 * this.hitT / .5 * (this.hs || 0)); // Hinterrad schlupft kurz, Drehzahl schnalzt hoch
     const free = !this.air && I.brake > .5 && vf < 1.5 && this.thr > .1 && !this.wh; if (free) tr = Math.max(tr, S.idle + this.thr * (1.04 - S.idle)); // Bremse und Gas im Stand: Kupplung gezogen, dreht frei
     this.rpm += (Math.min(tr, this.man && !this.air ? 1.42 : 1.03) - this.rpm) * Math.min(1, dt * (this.air ? 6 : 14));
+    if (this.dead) this.rpm = 0;
     const n = this.rpm;
     ignition(this,dt,S.hard, !this.air && (this.limiterHold>0 || vf/gs[this.gear]>=.984));
     if (S.pb && this.shift > 0 && this.inBand) { this.inBand = false; this.re = 1; } this.hitT = Math.max(0, (this.hitT || 0) - dt); const hk = this.hitT / .5 * (this.hs || 0);
@@ -89,13 +119,18 @@ export class Bike {
     const engagedRPM = this.gear===0 ? Math.max(shaftRPM,Math.min(n,.79)*S.limit) : shaftRPM;
     const driveForce = thrust(S,this.gear,engagedRPM);
     let acc = this.shift > 0 || free || this.cut || vf >= gs[this.gear] ? 0 :
-      this.thr * Math.min(11.5,driveForce);
+      this.thr * Math.min(11.5,driveForce) * (this.health ?? 1);
+    // Zündaussetzer bei kaputtem Kolben oder undichten Ventilen
+    this.rollMiss(dt);
+    if (this.missT > 0) acc = 0;
+    // Motor aus: Bike im Schritttempo schieben
+    if (this.dead) acc = !this.air && I.gas > .1 && vf < 2.2 ? 1.6 : 0;
 
     if (this.man) { this.limiterHold=0; const q = vf / gs[this.gear]; if (this.gear) acc *= lerp(.36, 1, sstep(.12, .52, q)) * (q > .5 ? 1 : Math.min(1, 2.4 * gs[0] / gs[this.gear])); if (q > 1) { acc = 0; vf -= Math.min(2.5 + 6.5 * clamp((q - 1) / .5, 0, 1), (q - 1) * 60) * (this.air ? 0 : mu) * dt; } else if (this.thr < .05 && vf > 2) vf -= q * q * 1.6 * dt; } // falscher Gang: zu hoch zieht er schlecht, zu niedrig steht er im Begrenzer
     // zu kleiner Gang: der Motor bremst das Hinterrad zum Stempeln, es verliert Haftung und kommt quer
     const ov = this.ov = this.man && !this.air && v > 5 ? clamp((vf / gs[this.gear] - 1.02) / .42, 0, 1) : 0; this.ot = ov ? (this.ot || 0) + dt : 0;
     if (this.kick && ov && !this.wh) vs -= this.kick * Math.min(.7, v * .03); this.kick = 0; // nur ein kleiner Zucker, das Bike bleibt gerade
-    const fr = this.air ? 0 : I.brake, rb = this.air ? 0 : I.rear, wheelie = this.wh, stoppie = this.stop > .02, drifting = !this.air && Math.abs(vs) > 2 && v > 5, load = clamp((this.Fr + this.Ff) / G, .25, 1.5);
+    const fr = this.air ? 0 : I.brake, rb = this.air ? 0 : Math.max(I.rear, this.lockT > 0 ? 1 : 0), wheelie = this.wh, stoppie = this.stop > .02, drifting = !this.air && Math.abs(vs) > 2 && v > 5, load = clamp((this.Fr + this.Ff) / G, .25, 1.5);
     this.rearHold = wheelie && rb > .05 ? this.rearHold + dt : 0;
     const rearForce = wheelie ? rb * lerp(.48, 1, sstep(.15, .38, this.rearHold)) : rb;
     // ---------------- Reifen quer, Lenken
@@ -106,7 +141,7 @@ export class Bike {
       const cs = (w.ground(this.x + r.x * .5, this.z + r.z * .5).h - w.ground(this.x - r.x * .5, this.z - r.z * .5).h); if (G0.type !== 'asphalt' && Math.abs(cs) < 1.2) vs -= G * cs * .55 * dt;      // Hangabtrieb
       const before = Math.hypot(vf, vs); vs += clamp(-vs * 9, -grip, grip) * dt; if (drifting) vf += (before - Math.hypot(vf, vs)) * .62 * Math.sign(vf);
       if (this.scr > .05) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 1) * (2.3 + (G0.type === 'asphalt' ? 0 : 2.5)) * dt;
-      let roll = S.rolling + (this.thr < .05 && vf > 1 ? (S.two ? .55 : 1.04) * (.6+this.rpm) : 0); { const k = S.knob ? .5 : 1; if (G0.type === 'grass') roll += (1.1 + Math.abs(vf) * .085) * k; else if (G0.type === 'gravel') roll += .6 * k; else if (G0.type === 'dirt') roll += (.5 + Math.abs(vf) * .02) * k; else if (S.knob) roll += .25; }
+      let roll = S.rolling + (this.thr < .05 && vf > 1 ? (S.two ? .55 : 1.04) * (.6+this.rpm) : 0); { const k = S.knob ? .5 : 1; if (G0.type === 'mud') roll += (1.8 + Math.abs(vf) * .07) * k; else if (G0.type === 'grass') roll += (1.1 + Math.abs(vf) * .085) * k; else if (G0.type === 'gravel') roll += .6 * k; else if (G0.type === 'dirt') roll += (.5 + Math.abs(vf) * .02) * k; else if (S.knob) roll += .25; }
       vf -= (Math.sign(vf) * Math.min(Math.abs(vf), 1) * roll + S.c * vf * Math.abs(vf)) * dt;
       const A = (wheelie ? 5.5 : stoppie ? 3 : 10.8) * lerp(1, mu, .8) * Math.min(1, load + .15), wmax = Math.min(Math.abs(vf) * .36, A / Math.max(v, 1)); want = -this.st * wmax * Math.sign(vf || 1);
       if (rb && v > 4 && !wheelie) want -= this.st * 1.5; else if (ov > .05 && !wheelie) want += Math.sin(this.ot * 21) * .16 * ov * Math.exp(-this.ot * 1.6); if (drifting) { want += clamp(-vs / v, -1, 1) * 1.35; want -= this.st * .72 * this.thr; }
@@ -123,6 +158,10 @@ export class Bike {
     const vf0 = vf, wx = this.air ? this.vx : f.x * vf + r.x * vs, wz = this.air ? this.vz : f.z * vf + r.z * vs; this.cx += wx * dt; this.cz += wz * dt;
     const F = this.fwd(), XF = this.XF, body = I.body, sh = .10 * body, gnd = (xw, c) => { const C = Math.cos(this.P), s = Math.sin(this.P), o = xw * C + (EXT - c) * s, x = this.cx + F.x * o, z = this.cz + F.z * o, h = this.gh(x, z), h2 = this.gh(x + F.x * .22, z + F.z * .22), h0 = this.gh(x - F.x * .22, z - F.z * .22); const up = h2 - h > .6 || h - h0 > .6; return { h, s: up ? 0 : Math.atan2(h2 - h0, .44) }; };
     const gr = gnd(-XR, this.cr), gf = gnd(XF, this.cf), C0 = Math.cos(this.P); this.Pg = C0 < .45 && !this.air ? gr.s : Math.atan2(gf.h - gr.h, Math.max(this.L * Math.abs(C0), .6)); this.Ps += clamp(this.Pg - this.Ps, -1.1 * dt, 9 * dt); const th = this.P - this.Ps;
+    // Ab dem zweiten Gang begrenzt die Zugkraft am Hinterrad den ersten
+    // Lenkerimpuls. Ein schon balancierter Wheelie bleibt beim Schalten frei.
+    const lift = this.dead ? 0 : this.gear === 0 ? 1 :
+      lerp(sstep(3.2, 8.6, driveForce * (this.health ?? 1)), 1, sstep(.15, .35, th));
     const N = 4, h = dt / N; let ax = 0, land = 0, FR = 0, FF = 0; const drive = acc * lerp(1, mu, .25);
     for (let k = 0; k < N; k++) {
       const C = Math.cos(this.P), s = Math.sin(this.P); let fy = -G, tq = 0; const W = [];
@@ -147,15 +186,15 @@ export class Bike {
       }
       const rearOnly = R_ && !F_, frontOnly = F_ && !R_;
       if (rearOnly && !this.air && (C > .2 || this.wh)) { // Wheelie: Balance um die Hinterachse
-        al = wheelieAcceleration(th, this.om, v, this.thr, body, rb, I.scrape, this.pullTime, this.rearHold);
-        if (body > 0 && this.thr > 0) this.pullTime += h;
+        al = wheelieAcceleration(th, this.om, v, this.thr * lift, body, rb, I.scrape && !this.dead, this.pullTime, this.rearHold, I.scrape || this.scr > 0);
+        if ((body > 0 || I.scrape) && this.thr > 0) this.pullTime += h;
         this.vy += al * .62 * Math.max(0, C) * h;
       } else if (frontOnly && !this.air && (this.stop > .015 || fr) && v > .5) { // Stoppie: Balance um die Vorderachse
         const q = Math.max(0, -th); let sa = -G * .62 / K2 * Math.cos(q) * 1.2; if (fr && v > 1.2) sa += (9.2 * mu * fr * .60 + Math.max(0, -body) * 5.2) / K2 - Math.max(0, body) * 5; if (q > .4) sa -= (q - .4) * 7; al = -sa; this.om *= 1 - 2 * h; this.vy += sa * .70 * h;
       } else { al = tq; if (!this.air && W.length) {
-        if (body > 0 && this.thr > .15 && !fr && !rb) al += body * (S.pop + 12) * this.thr * sstep(.15, .81, vf);
+        if (body > 0 && this.thr > .15 && !fr && !rb) al += lift * body * (S.pop + 12) * this.thr * sstep(.15, .81, vf);
         if (body < 0 && fr) al += body * 7;
-        if (body > 0 && !fr && !rb && v > 4) al += body * 2.2;
+        if (body > 0 && !fr && !rb && v > 4) al += lift * body * 2.2;
       } this.om *= 1 - (W.length ? 3.2 : 0) * h; }
       if (!W.length && this.air) { // Flug: Koerpereinsatz dreht, sonst richtet sich das Bike zur Flugbahn aus
         const path = Math.atan2(this.vy, Math.max(v, 3)) * (this.vy < 0 ? .8 : .55), turn = Math.abs(this.flip) > 2.2;
@@ -169,20 +208,21 @@ export class Bike {
     if (frontOn) this.pullTime = 0;
     this.place();
     // Schleifen: Kennzeichenhalter oder Heck setzt am Boden auf
-    let sc = false; if (this.wh && th > 1) { const f2 = this.fwd(); for (const [a0, b0] of S.tail || [[-.285, .49], [-.237, .655]]) { const q = S.tail ? 1 : S.s, a = a0 * q, b = b0 * q, C = Math.cos(this.P), s = Math.sin(this.P), o = a * C - b * s, hh = this.hy + a * s + b * C - this.gh(this.hx + f2.x * o, this.hz + f2.z * o); if (hh < .006) { sc = true; this.tx = this.hx + f2.x * o; this.tz = this.hz + f2.z * o; this.ty = this.hy + a * s + b * C - hh; if (hh < 0) this.P += clamp(hh / Math.max(.3, b * s - a * C), -.08, 0); } } }
+    let sc = false; if (this.wh && th > 1) { const f2 = this.fwd(); for (const [a0, b0] of S.tail || [[-.285, .49], [-.237, .655]]) { const q = S.tail ? 1 : S.s, [a, b] = this.tailPoint(a0 * q, b0 * q), C = Math.cos(this.P), s = Math.sin(this.P), o = a * C - b * s, hh = this.hy + a * s + b * C - this.gh(this.hx + f2.x * o, this.hz + f2.z * o); if (hh < .006) { sc = true; this.tx = this.hx + f2.x * o; this.tz = this.hz + f2.z * o; this.ty = this.hy + a * s + b * C - hh; if (hh < 0) this.P += clamp(hh / Math.max(.3, b * s - a * C), -.08, 0); } } }
     if (sc) {
-      if (!this.scr) { this.hitOm = this.om; this.emit('scrape', this.om); if (this.om > 1.95) return this.doCrash('Hintn obi'); }
+      if (!this.scr) { this.hitOm = this.scrHit = this.om; this.emit('scrape', this.om); if (this.om > 1.95) return this.doCrash('Hintn obi'); }
       this.om = Math.min(this.om, 0);
       this.scr = .12;
       // Das Heck verträgt kurzen Bodenkontakt. Zum Entlasten hinten anbremsen.
-      const stress = .15 + .45 * this.thr + .03 * drive + (I.scrape ? .18 : 0) - 2.5 * rb;
+      const stress = (.15 + .45 * this.thr + .03 * drive + (I.scrape ? .12 : 0)) * (I.scrape ? .76 : 1) - 2.5 * rb;
       this.press = clamp(this.press + stress * dt, 0, 1);
       if (this.press >= 1) return this.doCrash('Hintn obi');
       if (v < 2) this.om -= .9;
       this.place();
     } else {
       this.scr = Math.max(0, this.scr - dt);
-      if (!this.scr) this.press = 0;
+      // Kurz federnde Kennzeichenträger sollen den Druck nicht auf null setzen.
+      if (!this.scr) this.press = this.wh ? Math.max(0, this.press - (.9 + 2.5 * rb) * dt) : 0;
     }
     if (!rearOn && !frontOn) { this.off += dt; if (!this.air && this.off > .05) { this.air = true; this.airT = this.off; this.flip = 0; this.rot = 0; this.yawV *= .3; this.stop = 0; this.wh = false; this.om = clamp(this.om, -1.2, 1.6); this.x0 = this.x; this.z0 = this.z; this.emit('jump'); } if (this.air) this.airT += dt; }
     else {

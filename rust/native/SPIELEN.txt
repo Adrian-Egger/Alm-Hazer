@@ -20,7 +20,8 @@ W gibt Gas und startet eine Messung. A und D lenken.
 S bremst vorne, die Leertaste hinten.
 Mit W und der linken Umschalttaste ziehst du zum Wheelie hoch.
 Pfeil runter verlagert das Gewicht nach hinten, Pfeil hoch nach vorne.
-Mit V kannst du das Heck schleifen lassen.
+Im Wheelie V halten und die linke Umschalttaste loslassen. Wenn das Heck
+schleift, kurz die Leertaste drücken und Gas wegnehmen, um es abzufangen.
 G wechselt zwischen automatischer und manueller Schaltung.
 Enter schaltet hoch, die rechte Umschalttaste runter.
 Die Zweigang-Mopeds schalten automatisch.

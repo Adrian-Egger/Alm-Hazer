@@ -55,7 +55,7 @@ fn same_physics_as_windows_020() {
                 }
                 for _ in 0..row[0].as_u64().unwrap() {
                     steps += 1;
-                    run.tick(model, input);
+                    run.tick_version::<true>(model, input);
                     let b = &run.bike;
                     if b.wh > 0. {
                         wheelies += 1;
@@ -129,4 +129,60 @@ fn same_physics_as_windows_020() {
         peaks[4],
         peaks[5]
     );
+}
+
+#[test]
+fn live_scrape_and_rear_brake() {
+    let garage = catalog::load();
+    let mut count = 0;
+    for model in garage
+        .iter()
+        .chain(garage.iter().filter_map(|m| m.sport.as_deref()))
+    {
+        let mut run = Run::new(model, Road::default());
+        let mut input = Controls {
+            gas: 1.,
+            body: 1.,
+            ..Default::default()
+        };
+        for _ in 0..156 {
+            run.tick(model, input);
+        }
+        assert!(run.bike.wh > 0., "{} wheelie", model.id);
+        input.body = 0.;
+        input.scrape = 1.;
+        for _ in 0..390 {
+            run.tick(model, input);
+            if run.bike.scr > 0. {
+                break;
+            }
+        }
+        assert!(
+            run.bike.scr > 0. && run.bike.hitOm > 0. && run.bike.hitOm < 1.1,
+            "{} touch",
+            model.id
+        );
+        for _ in 0..84 {
+            run.tick(model, input);
+        }
+        assert!(
+            run.bike.crash == 0. && run.bike.press < 0.8,
+            "{} correction window",
+            model.id
+        );
+        input = Controls {
+            rear: 1.,
+            ..Default::default()
+        };
+        for _ in 0..270 {
+            run.tick(model, input);
+        }
+        assert!(
+            run.bike.crash == 0. && run.bike.scr == 0. && run.bike.P - run.bike.Ps < 0.15,
+            "{} brake",
+            model.id
+        );
+        count += 1;
+    }
+    assert_eq!(count, 18);
 }

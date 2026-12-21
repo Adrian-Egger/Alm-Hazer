@@ -27,11 +27,11 @@ const fonts = ['500Medium','700Bold','800ExtraBold_Italic','900Black_Italic'].ma
   const data = fs.readFileSync(fontDir + name + '/BarlowCondensed_' + name + '.ttf', 'base64');
   return `@font-face{font-family:"Barlow Condensed";font-weight:${name.slice(0,3)};font-style:${name.endsWith('Italic')?'italic':'normal'};src:url(data:font/ttf;base64,${data}) format("truetype")}`;
 }).join('\n');
-const css = '/*\n'+fs.readFileSync(fontDir+'LICENSE_FONT','utf8')+'\n*/\n'+fonts+'\n'+fs.readFileSync('menu.css','utf8');
+const css = '/*\n'+fs.readFileSync(fontDir+'LICENSE_FONT','utf8')+'\n*/\n'+fonts+'\n'+fs.readFileSync('menu.css','utf8')+'\n'+fs.readFileSync('workshop.css','utf8');
 const template = fs.readFileSync('garage.html','utf8').replace('/*GARAGE_CSS*/',()=>css);
 fs.writeFileSync('../Spiel starten.html', template);
 let src=fs.readFileSync('src/main.js','utf8');
-if(dev)src+='\nwindow.qa={get workshop(){return workshop},getBike,select,choose,ride,garage,IDS,ready,save,cam,get scene(){return mode===\'garage\'?workshop.scene:scene},V,I,rideCam,changeCamera,get world(){return world},get mode(){return mode},get view(){return view},get B(){return B},shopOpen,fitBike,shop,renderer,GP,quests,menu,spawn};';
+if(dev)src+='\nwindow.qa={get repair(){return repair},enterRepair,leaveRepair,nearestShop,wear,get workshop(){return workshop},getBike,select,choose,ride,garage,IDS,ready,save,cam,get scene(){return mode===\'repair\'?repair.scene:mode===\'garage\'?workshop.scene:scene},V,I,rideCam,changeCamera,get world(){return world},get mode(){return mode},get view(){return view},get B(){return B},shopOpen,fitBike,shop,renderer,GP,quests,menu,spawn};';
 await build({stdin:{contents:src,resolveDir:process.cwd()+'/src',sourcefile:'main.js'},bundle:true,minify:true,format:'iife',outfile:'../game.js'});
 if (process.argv.includes('--single')) {
   let html = template;

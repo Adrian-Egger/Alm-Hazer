@@ -87,7 +87,7 @@ if(desktop){
  const template=fs.readFileSync('../Spiel starten.html','utf8');
  fs.writeFileSync('build/index.html',template.replace('<script src="daten.js">','<script src="desktop.js"></script>\n<script src="daten.js">'));
 }else {
- for(const name of ['rig-test','camera-test','wheelie-test','catwalk-test','speed-test','quest-test','map-test']){
+ for(const name of ['rig-test','camera-test','wheelie-test','catwalk-test','speed-test','quest-test','map-test','wear-test','engine-plan-test','scrape-test','workshop-test']){
   await bundle('../quellcode/'+name+'.mjs','build/'+name+'.mjs');
   await import('./build/'+name+'.mjs');
  }

@@ -1,5 +1,5 @@
 // Generated constants WASM and FIELDS come from the Rust build.
-let current, previousSpec, memory;
+let current, previousSpec, previousFlex, memory;
 const events=['','shift','down','ueberdreht','band','scrape','jump','thump'];
 const failures=['','Lowside','Verlandet','Wand','Überschlag','Hintn obi','Haxn no oben','Quer aufkemma'];
 const kinds=['','kuh','baum','haus','auto','heu','leit','zaun','mast','rentner','tunnel','reifen'];
@@ -18,16 +18,20 @@ function query(x,y,z,traffic){
 const module = new WebAssembly.Module(Uint8Array.from(atob(WASM),c=>c.charCodeAt(0)));
 export const sim = new WebAssembly.Instance(module,{scene:{query,
   height:(x,z)=>current.w.ground(x,z).h,
-  emit:(code,value)=>current.emit(events[code],value),
+  emit:(code,value)=>{
+    if(code===3)current.overrev=Math.max(current.overrev||0,value);
+    if(code===5)current.scrHit=value;
+    current.emit(events[code],value);
+  },
   land:(t,vn,flip,rot,dist,clean)=>current.emit('land',{t,vn,
     flips:Math.round(Math.abs(flip)/6.283+(Math.abs(flip)>4.6?.12:-.2)),
     back:flip>0, spin:Math.round(Math.abs(rot)/Math.PI)*180, dist, clean:!!clean})
 }}).exports;
 const fields=FIELDS;
-const bools=new Set(['man','cut','wh','air','inBand']);
-const surfaces=['asphalt','gravel','dirt','grass'];
+const bools=new Set(['man','cut','wh','air','inBand','dead']);
+const surfaces=['asphalt','gravel','dirt','grass','mud'];
 const ptr=sim.frame(), length=sim.frame_size()/8;
-if(length!==fields.length+6+8+8+32+16+21) throw Error('Rust frame layout mismatch');
+if(length!==fields.length+6+8+8+32+16+22) throw Error('Rust frame layout mismatch');
 function setup(m){
  const tail=m.tail || [[-.285*m.s,.49*m.s],[-.237*m.s,.655*m.s]];
  if(m.g.length>8||m.curve.length>16||tail.length>8)throw Error('Modell überschreitet das Speicherlayout');
@@ -45,6 +49,14 @@ function sync(b){
  current=b;
  if(!memory || memory.buffer!==sim.memory.buffer) memory=new Float64Array(sim.memory.buffer,ptr,length);
  if(previousSpec!==b.spec)setup(b.spec);
+ b.powerLoss=1-(b.health??1);
+ // The rendered rear, contact points and sparks all follow the same bend.
+ if(b.tailCut || b.tailBend || previousFlex){
+  const m=b.spec,tail=m.tail || [[-.285*m.s,.49*m.s],[-.237*m.s,.655*m.s]];
+  let k=fields.length+6+8+8+32;
+  for(const [a,c] of tail){const [x,y]=b.tailPoint(a,c);memory[k++]=x;memory[k++]=y}
+  previousFlex=!!(b.tailCut||b.tailBend);
+ }
  for(let j=0;j<fields.length;j++) memory[j]=b[fields[j]]??0;
 }
 function read(b){
@@ -62,6 +74,7 @@ function poseRider(b){
 }
 export function separate(b){sync(b);sim.separate(Math.random(),Math.random());read(b);poseRider(b);}
 export function stepRust(b,dt,i) {
+ if(!b.crash)b.rollMiss(dt);
  sync(b);
  if(b.crash){sim.slide(dt);read(b);poseRider(b);return;}
  let k=fields.length;

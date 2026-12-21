@@ -1,6 +1,6 @@
 # Alm Hazer für Windows
 
-Die Windows-Ausgabe 0.3.1 ist ein spielbarer Zwischenstand der Rust-Portierung. Das fertige Paket enthält `AlmHazer.exe`, `WebView2Loader.dll`, `SPIELEN.txt` und `NOTICES.txt`. Die EXE enthält die Strecke, 16 Bikes und Varianten, den Fahrer, die Schriften und den Simulationscode. Zum Spielen den gesamten Ordner entpacken. Er benötigt eine installierte WebView2 Runtime und eine Grafikkarte mit WebGL 2. Die Eingaben stehen in [SPIELEN.txt](SPIELEN.txt). Die HTML-Version im Hauptverzeichnis funktioniert unabhängig davon.
+Die Windows-Ausgabe 0.3.2 ist ein spielbarer Zwischenstand der Rust-Portierung. Das fertige Paket enthält `AlmHazer.exe`, `WebView2Loader.dll`, `SPIELEN.txt` und `NOTICES.txt`. Die EXE enthält die Strecke, 16 Bikes und Varianten, den Fahrer, die Schriften und den Simulationscode. Zum Spielen den gesamten Ordner entpacken. Er benötigt eine installierte WebView2 Runtime und eine Grafikkarte mit WebGL 2. Die Eingaben stehen in [SPIELEN.txt](SPIELEN.txt). Die HTML-Version im Hauptverzeichnis funktioniert unabhängig davon.
 
 ## Nativer Prüfstand · Phase 1
 

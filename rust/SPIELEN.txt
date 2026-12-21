@@ -1,4 +1,4 @@
-ALM HAZER    /    WINDOWS x64    /    0.3.1    /    16 BIKES
+ALM HAZER    /    WINDOWS x64    /    0.3.2    /    16 BIKES
 
 Den ganzen Ordner entpacken und AlmHazer.exe doppelt anklicken.
 Lass WebView2Loader.dll neben der EXE. Das Spiel läuft offline und braucht
@@ -72,7 +72,35 @@ Eine andere Zahl wechselt den Trick. Der Ziffernblock geht auch.
 4  Seat Stand mit beiden Füßen auf der Bank
 Die Auswahl bleibt beim Absetzen für den nächsten Wheelie erhalten.
 Sturz, Neustart oder Garage löschen die Auswahl.
-Zieh mit V weiter zum Schleifen und fange das Bike mit der Leertaste ab. H öffnet die Steuerung.
+Im Wheelie V halten und die linke Umschalttaste loslassen. Wenn das Heck
+schleift, kurz mit der Leertaste abfangen. Am Controller hältst du das
+Steuerkreuz nach unten und bremst mit A. Auch ohne V kannst du selbst balancieren.
+
+Motorwerkstatt
+In der Garage öffnet „Motor“ oder E eine kostenlose Übung am ausgewählten
+Motortyp. Über „Übungsfall wählen“ kannst du auch einen Schaden simulieren.
+Deine Credits, dein Bike und sein Verschleiß bleiben dabei unverändert.
+
+Für eine Reparatur fährst du in den gelben Ring einer Werkstatt. Öffne sie mit
+E, Y am Controller oder einem Klick auf den Hinweis. Nimm das Motorrad selbst
+auseinander oder wähle „Motor auf die Werkbank“. Mit B kannst du ein defektes
+Bike für bis zu 150 CR abschleppen lassen. W schiebt es.
+
+Der Ring zeigt die nächste Aktion. Antippen erledigt einen Schritt. Halte
+die linke Maustaste, die Leertaste oder A am Controller für die nächste
+Schraubenrunde. Die Zahlen führen dich durch die Reihenfolge. Alte Dichtungen
+werden beim Ausbau entfernt, neue beim Einbau aufgelegt. Erst nach vollständiger
+Montage zahlst du für die vorgemerkten Teile. Abbrechen verwirft offene Arbeiten.
+
+U wechselt zwischen Ausbau und Einbau. Ziehen dreht den Motor, das Mausrad
+zoomt. F zeigt das Teil, R den ganzen Motor. X öffnet die Explosionsansicht,
+C den bewegten Schnitt und I die Einzelansicht. H zeigt die Steuerung.
+Die Modelle, Befestigungen und Drehmomente sind fürs Spiel vereinfacht.
+
+Langes Drehen im Begrenzer setzt dem Motor zu. Schmutz lässt sich abwaschen.
+Der Krümmer verfärbt sich bei Hitze. Durch zu hartes oder zu langes Schleifen
+kann sich das Heck verbiegen oder abreißen.
+
 Ziehe in der Garage mit der Maus, um das rote Hexagon Angel Eye der Beta RR 125 2T (555) zu sehen.
 
 Credits

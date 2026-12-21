@@ -549,6 +549,211 @@ body.ride #tools button:hover{box-shadow:inset 0 -3px var(--signal)}
  body.ride #tools{right:5px;max-width:calc(100vw - 10px);gap:2px}
  body.ride #tools button{font-size:14px;padding:0 4px}
 }
+
+/* Motorwerkstatt. Die Kamera liest die tatsächlichen Kanten von #rpZone. */
+body.repair :is(.hud,#garage){display:none!important}
+body.repair #c{touch-action:none;cursor:grab}
+body.repair #c:active{cursor:grabbing}
+#rp{
+ --u:clamp(14px,min(1.34vw,2.4vh),51px);--edge:#bfdaef35;
+ --top:clamp(52px,8.5vh,170px);--w:clamp(248px,23.5vw,41vh);
+ --txt:#f7fbff;--dim:#b1c1ce;--l:#daff37;--rule:1px solid var(--edge);
+ --pad:1.55vw;--btm:clamp(103px,15vh,340px);
+ position:fixed;inset:0;pointer-events:none;isolation:isolate;color:var(--txt);
+ font:500 var(--u)/1.16 "Barlow Condensed","Arial Narrow",sans-serif;
+ background:linear-gradient(180deg,#04091199,transparent 24%,transparent 68%,#040913ac 95%),
+ radial-gradient(ellipse at 60% 41%,transparent 35%,#040a1550 86%,#030714bf);
+}
+#rp [hidden],#rp .rp-tag:empty,#rp .rp-quick:empty{display:none!important}
+#rp button,#rp input,#rp aside,#rp #rpModal{pointer-events:auto}
+#rp button{position:relative;display:flex;align-items:center;justify-content:center;gap:.45em;min-height:0;
+ font:700 1em/1 "Barlow Condensed",sans-serif;color:inherit;border:0;border-radius:0;padding:.6em .84em;
+ background:#bed5fe0f;touch-action:manipulation;transition:background .12s,color .12s}
+#rp button:hover:not(:disabled){background-color:#bfdbff2c;color:white}
+#rp button:focus-visible,#rp input:focus-visible{outline:2px solid white;outline-offset:-3px}
+#rp button:disabled{opacity:.48;cursor:default}
+#rp svg{width:1.21em;height:1.21em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#rp kbd{font:700 .77em/1 "Barlow Condensed",sans-serif;min-width:1.55em;display:inline-grid;place-items:center;
+ border:1px solid currentColor;border-bottom-width:2px;border-radius:.22em;padding:.16em .4em;text-transform:none;letter-spacing:0}
+#rp header{height:var(--top);position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:1em;
+ background:linear-gradient(90deg,#0b111a,#0e1821f2 65%,#0a111c);padding:0 var(--pad);border-bottom:var(--rule)}
+#rp .rp-brand{font-weight:900;font-size:1.38em;font-style:italic;line-height:1;text-transform:uppercase;display:flex;gap:.54em;align-items:center;
+ width:calc(var(--w) - var(--pad));letter-spacing:-.02em;white-space:nowrap;flex-shrink:0}
+#rp .rp-brand svg{width:1.58em;fill:var(--l);stroke:none}
+#rp nav{display:flex;align-items:stretch;height:100%}
+#rp nav button{gap:.47em;padding:0 1.05em;min-width:4em;background:none;color:var(--dim)}
+#rp nav button[aria-pressed=true]{background:linear-gradient(0deg,#d9ff3917,transparent);color:var(--l);box-shadow:inset 0 -.19em var(--l)}
+#rp nav svg{width:1.06em;height:1.06em}
+#rp .rp-money{margin-left:auto;font-size:1.28em;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+#rp .rp-money i{display:inline-block;font:italic 800 .7em/1 "Barlow Condensed";padding:.19em .45em .2em;
+ text-transform:uppercase;letter-spacing:.03em;background:var(--l);color:#0a1016;clip-path:polygon(.29em 0,100% 0,calc(100% - .29em) 100%,0 100%)}
+#rp #rpExit{background:none;padding-right:0;white-space:nowrap}
+#rp #rpExit svg{display:none}
+#rp aside{position:absolute;top:var(--top);left:0;bottom:0;width:var(--w);display:flex;flex-direction:column;
+ padding:1.22em 1.12em 1.05em var(--pad);gap:.72em;border-right:var(--rule);
+ background:linear-gradient(100deg,#09121b 20%,#0b151ffa 64%,#0b151fea);box-shadow:1.2em 0 2.5em #0003}
+#rp .rp-eyebrow{display:flex;align-items:center;gap:.55em;color:var(--l);text-transform:uppercase;letter-spacing:.16em;font-size:.73em;font-weight:700}
+#rp .rp-eyebrow:before{content:"";display:inline-block;background:repeating-linear-gradient(110deg,currentColor 0 .23em,transparent .23em .38em);width:1.32em;height:.77em}
+#rp .rp-bike h2{margin:.16em 0 .2em;font-size:clamp(1.45em,2.47vw,2.1em);font-style:italic;font-weight:900;letter-spacing:-.025em;line-height:.98;text-transform:uppercase;text-wrap:balance}
+#rp .rp-bike p{font-size:.87em;color:var(--dim)}
+#rp .rp-bike i{color:#60748a;margin:0 .22em}
+#rp .rp-toggle{display:flex;gap:2px}
+#rp .rp-toggle button{flex:1;background:#23313f;color:var(--dim);font-size:.92em;white-space:nowrap}
+#rp .rp-toggle button[aria-pressed=true]{color:#0a1017;background:var(--l)}
+#rp .rp-meter{display:flex;align-items:center;gap:.72em;text-transform:uppercase;letter-spacing:.105em;font-size:.74em;font-weight:700;color:var(--dim)}
+#rp .rp-meter i{height:.3em;flex:1;background:linear-gradient(90deg,var(--l) var(--done),#415263 var(--done))}
+#rp .rp-meter b{color:#fff;font-size:1.14em;font-variant-numeric:tabular-nums}
+#rpSteps{position:relative;flex:1;min-height:0;overflow:auto;scrollbar-color:#586b7b #ffffff08;scrollbar-width:thin;
+ touch-action:pan-y;overscroll-behavior:contain;border-block:var(--rule);padding:.25em .31em .25em 0}
+#rp #rpSteps button{width:100%;margin:.065em 0;justify-content:flex-start;background:none;padding:.46em .56em;min-height:2.12em;
+ text-align:left;gap:.68em;font-size:.956em;font-variant-numeric:tabular-nums;line-height:1.04}
+#rp #rpSteps [data-state=lock]{color:#94a4b1;font-weight:500}
+#rp #rpSteps [data-state=done]{color:#b4c6cf}
+#rp #rpSteps [data-state=done] svg{color:var(--l)}
+#rp #rpSteps [data-state=inspect] svg{color:#ffb74c}
+#rpSteps span{flex:1}
+#rp #rpSteps i{font-weight:700;font-style:italic;font-size:.89em;color:#728496}
+#rp #rpSteps small{font-size:.84em;color:var(--dim)}
+#rp #rpSteps svg{width:.9em;height:.9em}
+#rp #rpSteps [aria-pressed=true]{background:linear-gradient(95deg,#dfff382b,#def94014);color:var(--l);box-shadow:inset .17em 0 var(--l);font-weight:700}
+#rp #rpSteps [aria-pressed=true] :is(i,small){color:inherit}
+#rp .rp-quick button,#rp #rpService{width:100%;padding:.69em .63em;text-align:left;justify-content:flex-start;font-size:.94em}
+#rp #rpService b{position:relative;margin-left:auto;color:var(--l);font-size:.8em;text-transform:uppercase;white-space:nowrap}
+#rp #rpService.fault b,#rp #rpService.fault svg{color:#ffb24c}
+#rp .rp-quick button{background:var(--l);color:#101820}
+#rp .rp-quick button svg:last-child{margin-left:auto}
+#rpZone{position:absolute;top:calc(var(--top) + .4em);left:calc(var(--w) + 1em);right:4.7em;bottom:var(--btm)}
+#rpTools{position:absolute;right:var(--pad);top:45%;display:flex;flex-direction:column;gap:.22em;transform:translateY(-50%)}
+#rp #rpTools button{background:#09131edb;border:var(--rule);width:2.28em;height:2.28em;padding:0}
+#rp #rpTools [data-cmd=out]{margin-bottom:.53em}
+#rp #rpTools [data-cmd=list]{display:none}
+#rp #rpTools button:hover{background:#233445}
+#rp .rp-tag,#rpCaption{display:flex;align-items:center;gap:.55em;position:absolute;top:calc(var(--top) + 1.5em);left:calc(var(--w) + 1.7em);font-size:.83em;
+ color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.14em}
+#rp .rp-tag svg{color:var(--l)}
+#rpCaption{right:1.8em;left:auto;color:var(--l);letter-spacing:.05em;font-size:1.01em;background:#06101eaa;padding:.46em .65em}
+#rp #rpPin{position:absolute;left:0;top:0;width:2.24em;height:2.24em;margin:-1.12em 0 0 -1.12em;
+ border:2px solid var(--l);box-shadow:0 0 0 2px #0e141b99,0 0 1.2em #d9ff373a,inset 0 0 6px #000b;
+ background:#c9ff300d;border-radius:50%;touch-action:none;padding:0;will-change:transform}
+#rp #rpPin span{position:absolute;left:calc(100% + 1em);top:calc(-1.3em);display:grid;place-items:center;color:#0c141b;background:var(--l);
+ border-radius:50%;font-weight:700;min-width:1.48em;height:1.48em;padding:0 .21em;box-shadow:0 0 0 2px #0c141b90}
+#rp #rpPin i{position:absolute;left:94%;top:12%;width:1.52em;height:2px;background:var(--l);transform:rotate(-30deg);transform-origin:left center}
+#rp #rpPin.behind{border-style:dashed}
+#rp #rpPin.working{pointer-events:none;opacity:.38}
+#rp #rpPin:hover{box-shadow:0 0 0 .36em #d9ff3754}
+#rpMessage{position:absolute;bottom:calc(var(--btm) + .75em);left:calc((var(--w) + 100%)*.5);max-width:57vw;transform:translate(-50%,.55em);
+ font-weight:700;line-height:1.14;font-size:.98em;text-align:center;padding:.5em 1.1em;background:#07101ff0;border-bottom:2px solid var(--l);
+ opacity:0;transition:opacity .15s,transform .15s}
+#rpMessage.on{opacity:1;transform:translate(-50%,0)}
+#rp footer{position:absolute;bottom:0;left:var(--w);right:0;height:var(--btm);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.67em;
+ background:linear-gradient(180deg,transparent 0,#09101dc2 66%,#070d16f5)}
+#rpAction{display:flex;width:min(calc(100% - var(--pad)*2),50em);min-height:4.24em;gap:.85em;
+ align-items:center;background:linear-gradient(100deg,#101d28fa,#09131cfd);border:var(--rule);
+ padding:.59em .7em;position:relative;box-shadow:0 .4em 1.4em #02081152;pointer-events:auto}
+#rpAction:before{content:"";position:absolute;bottom:0;left:0;height:.18em;background:var(--l);width:var(--hold)}
+#rpAction .rp-tool{display:grid;place-items:center;flex:none;width:2.86em;height:2.86em;color:var(--l);background:#d9ff3710;border:1px solid #d9ff3744}
+#rpAction .rp-tool svg{width:1.75em;height:1.75em}
+#rpAction .rp-keyline{flex:1}
+#rpAction h3{margin:0 0 .11em;font:italic 900 1.47em/1 "Barlow Condensed";text-transform:uppercase;letter-spacing:-.014em}
+#rpAction .rp-keyline span{display:block;color:var(--dim);font-size:.92em;line-height:1.08}
+#rpAction .rp-keyline em{color:var(--l);font-weight:700;font-style:normal}
+#rpAction .rp-keyline i{display:inline-block;width:1px;height:.8em;margin:0 .56em;background:var(--edge)}
+#rp #rpAction button{height:2.96em;white-space:nowrap;touch-action:none}
+#rp button.rp-trigger,#rpModal .accept{background:var(--l);color:#09121b}
+#rp .rp-trigger strong{font:italic 900 1.1em/1 "Barlow Condensed";text-transform:uppercase}
+#rp .rp-trigger svg{width:1.04em}
+#rp button.rp-trigger:hover,#rpModal .accept:hover,#rp .rp-quick button:hover{background:#eeff89;color:#0c1323}
+#rp .rp-slide{display:flex;gap:.73em;align-items:center;line-height:1.1;color:var(--dim)}
+#rp input[type=range]{accent-color:var(--l);width:min(14vw,12em);touch-action:none;cursor:pointer}
+#rp .rp-legend{font-size:.82em;line-height:1;color:#91a5b4}
+#rp .rp-legend b{color:#e1e9ea;margin:0 .23em 0 1.4em}
+#rp .rp-legend b:first-child{margin-left:0}
+#rpModal{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#020710a8;padding:1.4em;backdrop-filter:blur(5px)}
+#rpModal article{width:min(27em,94vw);max-height:91vh;overflow:auto;background:linear-gradient(130deg,#152535,#0a121c);
+ box-shadow:0 1.5em 5em #0007;border:var(--rule);border-top:3px solid var(--l);padding:1.25em;touch-action:pan-y}
+#rpModal h3{font-size:1.76em;text-transform:uppercase;font-weight:900;font-style:italic;line-height:1;margin:0 0 .46em}
+#rpModal p{margin:.64em 0;color:#cedbe3}
+#rpModal button{width:100%;margin-top:.39em;line-height:1.1;padding:.76em;justify-content:space-between;text-align:left}
+#rpModal button:focus{outline:2px solid #fff;outline-offset:2px}
+#rpModal dl{display:grid;grid-template-columns:1fr auto;margin:.65em 0;gap:.29em .5em;font-size:.95em}
+#rpModal dt{color:#bfd1de}
+#rpModal dd{margin:0;font-weight:700;text-align:right}
+#rpModal .rp-cost{border-block:var(--rule);font-weight:700;padding:.65em 0;display:flex;justify-content:space-between}
+#rpModal .rp-cost b{color:var(--l)}
+#rp:is([data-mode=explode],[data-mode=slice],[data-mode=piece]){background:radial-gradient(ellipse at 60% 48%,transparent,#030a1699)}
+@media(max-width:1040px){
+ #rp{--w:235px;--pad:1.4vw}
+ #rp .rp-brand{font-size:1.2em}
+ #rp header{gap:.38em}
+ #rp nav button{gap:.32em;padding:0 .645em}
+ #rp #rpAction .rp-minor span,#rpAction .rp-tool{display:none}
+}
+@media(max-height:630px){
+ #rp{--top:45px;--btm:79px;--u:clamp(12.5px,2.52vh,16px)}
+ #rp aside{gap:.45em;padding-top:.82em;padding-bottom:.7em}
+ #rp footer{gap:.39em}
+ #rp #rpSteps button{min-height:1.98em}
+ #rp #rpAction{padding:.37em .55em;min-height:3.64em}
+ #rp #rpAction button{height:2.64em}
+}
+@media(max-width:820px),(max-aspect-ratio:6/5){
+ #rp .rp-brand{width:auto}#rp .rp-brand span,#rp nav button svg,#rp #rpExit span,#rp .rp-legend{display:none}
+ #rp #rpExit svg{display:block}
+ #rp nav{margin-left:.3em}
+ #rp{--pad:2vw;--btm:85px;--w:0px}
+ #rp aside{width:min(20em,84vw);z-index:4;display:none;background:#0a131ffe;padding-left:1em}
+ #rp.list-open aside{display:flex}
+ #rp #rpTools [data-cmd=list]{display:flex;background:var(--l);color:#0a1219}
+ #rp #rpTools{right:.68em;top:47%}
+ #rp #rpTools button{width:2.6em;height:2.6em}
+ #rp .rp-tag{left:1em}
+ #rpZone{left:.65em;right:3.8em}
+ #rpCaption{right:1em}
+ #rpAction{gap:.5em;max-width:96vw}
+ #rpAction .rp-keyline span{font-size:.91em}
+ #rpAction h3{font-size:1.22em}
+ #rpMessage{max-width:86vw}
+ #rp .rp-slide span{display:none}
+}
+@media(max-width:610px){
+ #rp{--u:14px;--top:54px;--btm:116px}
+ #rp nav button{font-size:.94em;padding:0 .49em;min-width:0}
+ #rp #rpExit kbd,#rp .rp-brand,#rp .rp-trigger kbd{display:none}
+ #rp #rpExit{padding-left:.24em}
+ #rp .rp-money{font-size:1.04em}
+ #rp #rpAction{flex-wrap:wrap}
+ #rp #rpAction .rp-keyline{flex-basis:100%}
+ #rp #rpAction button{height:2.62em}
+ #rp #rpAction .rp-trigger{flex:1}
+ #rp .rp-slide{flex:1}
+ #rp input[type=range]{width:31vw}
+}
+@media(max-height:480px){
+ #rp{--top:39px;--btm:63px}
+ #rp .rp-legend,#rp .rp-tag,#rp #rpTools [data-cmd=in],#rp #rpTools [data-cmd=out]{display:none}
+ #rp #rpTools{top:46%}
+ #rp #rpAction{flex-wrap:nowrap}
+ #rp #rpAction .rp-keyline{flex:1}
+ #rp #rpAction .rp-trigger{flex:0 1 auto}
+ #rp .rp-bike{display:none}
+}
+@media(max-width:510px){
+ #garage nav button{padding-inline:.32em}
+ #garage header .wallet i{display:none}
+}
+#rpGuides,#rp #rpGuides svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#rp #rpGuides svg{stroke:#bcd3e192;stroke-width:1.2}
+#rpGuides circle{fill:#eff7ff;stroke:#0c1a22;stroke-width:1.1}
+#rpGuides .current circle{fill:var(--l)}
+#rpGuides .current path{stroke:var(--l);stroke-width:1.6}
+#rp #rpGuides button{position:absolute;left:0;top:0;white-space:nowrap;letter-spacing:.025em;
+ font-size:clamp(13px,.89em,2.4vh);background:#152431f7;color:#e3edf6;
+ border:1px solid #3c5163;padding:.45em .82em;box-shadow:0 .25em .6em #0003}
+#rp #rpGuides button:is(:hover,.current){color:var(--l);border-color:var(--l);background:#1b2926}
+#rp #rpPin.behind span{background-color:#fff}
+#rp #rpPin.behind i{background-color:#fff}
+#rp #rpPin.behind{border-color:white;cursor:zoom-in}
+#rp #rpSteps,#rp #rpModal article{touch-action:pan-y;overscroll-behavior:contain}
 </style>
 </head>
 <body>
@@ -562,6 +767,7 @@ body.ride #tools button:hover{box-shadow:inset 0 -3px var(--signal)}
    <button id="shopB">Werkstatt</button>
    <button id="questB"><kbd data-pad="Y">Q</kbd> Quests <small id="gs"></small></button>
    <button id="recordsB">Rekorde</button>
+   <button id="motorB" title="Motor zerlegen · Übung (E)">Motor</button>
   </nav>
   <div class="wallet" aria-label="Credits"><i>CR</i><b id="c2">0</b></div>
   <button id="settingsB" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
@@ -646,6 +852,16 @@ body.ride #tools button:hover{box-shadow:inset 0 -3px var(--signal)}
 <style>
 .hud{position:fixed;pointer-events:none}.hud button{pointer-events:auto}
 #sp{right:18px;bottom:18px;background:var(--plate);border-radius:7px;padding:8px 16px 12px;width:226px;box-shadow:inset 0 0 0 3px var(--ink)}
+#engTemp{display:block;color:#aab8c6;font:700 15px/1 "Barlow Condensed",sans-serif;text-align:right;margin-top:8px;letter-spacing:.025em}
+#engTemp.hot{color:#ff735e}
+#engHud:not([hidden]){position:fixed;left:50%;bottom:clamp(115px,16vh,200px);transform:translateX(-50%);z-index:5;pointer-events:auto;
+ background:#0b141ff2;border:1px solid #d5f94e77;box-shadow:0 6px 18px #0005;color:#dbff41;
+ font:italic 800 20px/1.1 "Barlow Condensed",Arial,sans-serif;text-align:center;padding:10px 20px;white-space:pre-line}
+#engHud:hover,#engHud:focus-visible{background:#dbff41;color:#0a1018}
+@media(pointer:coarse){
+ #engTemp{font-size:13px;margin-top:5px}
+ #engHud:not([hidden]){bottom:calc(50% - 1em);width:max-content;max-width:62vw;font-size:17px}
+}
 #sp div{display:flex;align-items:baseline;justify-content:space-between}#kmh{font:italic 800 74px/.85 "Barlow Condensed","Arial Narrow",Arial;font-variant-numeric:tabular-nums}#gear{font:italic 800 46px/.9 "Barlow Condensed","Arial Narrow",Arial;color:var(--red)}
 .rp{height:11px;background:#14161b22;margin-top:8px;overflow:hidden;border-radius:2px}#rpm{display:block;height:100%;background:var(--ink);transform-origin:0 0}#rpm.pb{background:#f07800}.rp{position:relative}#pbz{position:absolute;top:0;right:0;height:4px;background:#ffb400}#rpm.red{background:var(--red)}
 #map{left:18px;bottom:18px;width:172px;height:172px;border-radius:50%;box-shadow:0 0 0 4px var(--plate),0 0 0 6px var(--ink)}
@@ -725,6 +941,10 @@ body.ride #tools button:hover{box-shadow:inset 0 -3px var(--signal)}
 #bal:after{top:0;width:2px;height:100%;background:#14161b88}
 #ba{position:absolute;z-index:1;top:-5px;width:5px;height:22px;border-radius:2px;transform:translateX(-50%);background:var(--ink);box-shadow:0 0 0 2px #fff,0 1px 6px #0008}
 #bal.scraping #ba{background:#ffbb22}
+#scrapeCue{position:absolute;top:21px;left:50%;transform:translateX(-50%);white-space:nowrap;min-width:146px;padding:4px 11px 6px;background:#10141eee;color:white;text-align:center;font:italic 800 17px/1 "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;--cue:#daff37}
+#scrapeCue:after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--load,0%);background:var(--cue)}
+#bal.hot #scrapeCue{--cue:#ff524c;color:#fff4ea}
+#tr [data-t="scrape"]{position:absolute;right:0;bottom:calc(100% + 8px);font-size:15px}
 #bal.hot #ba{background:var(--red)}
 .sag{position:fixed;left:0;top:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .18s;background:#fff;color:#14161b;border:3px solid #c4161d;border-radius:14px;padding:6px 13px 7px;font:700 19px/1.15 "Barlow Condensed","Arial Narrow",Arial,sans-serif;max-width:230px;text-align:center}.sag.nett{border-color:#2f7a3c}.sag.on{opacity:1}.sag:after{content:"";position:absolute;left:50%;bottom:-10px;width:13px;height:13px;margin-left:-8px;background:#fff;border:solid #c4161d;border-width:0 3px 3px 0;transform:rotate(45deg)}.sag.nett:after{border-color:#2f7a3c}body.garage .sag{display:none}
 body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:top}
@@ -772,17 +992,19 @@ body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:
   <div><button id="continueRide" autofocus>Weiterfahren</button><button id="pauseGarage">Garage</button></div>
 </dialog>
 <canvas class="hud" id="map" width="344" height="344" aria-label="Karte"></canvas>
-<div class="hud" id="sp"><div><span id="kmh">0</span><span>km/h</span><span id="gear">1</span></div><div class="rp"><i id="rpm" style="width:100%"></i><b id="pbz"></b></div></div>
+<div class="hud" id="sp"><div><span id="kmh">0</span><span>km/h</span><span id="gear">1</span></div><div class="rp"><i id="rpm" style="width:100%"></i><b id="pbz"></b></div><small id="engTemp"></small></div>
+<button class="hud" id="engHud" hidden></button>
 <div class="hud" id="combo"><p id="cl"></p><div><span id="cp"></span><span id="cm"></span></div><i><b id="ct"></b></i></div>
-<div class="hud" id="bal"><i id="ba"></i></div>
+<div class="hud" id="bal"><i id="ba"></i><span id="scrapeCue" hidden></span></div>
 <div class="hud" id="lap"></div>
 <div class="hud" id="toast" role="status"></div><div class="hud" id="why"></div>
 <div class="hud" id="help"><table><tbody>
 <tr><td>W / S</td><td>Gas / Vorderbremse</td></tr><tr><td>A / D</td><td>Lenken</td></tr>
+<tr><td>E</td><td>Im gelben Ring mit E oder Y am Controller in die Werkstatt. In der Garage öffnet E eine kostenlose Übung am Motor. H zeigt die Steuerung.</td></tr><tr><td>B</td><td>Mit Motorschaden kannst du mit W schieben oder dich für bis zu 150 CR abschleppen lassen. Auf dem Controller geht das mit Y.</td></tr>
 <tr><td>Shift links oder Pfeil runter</td><td>Mit W hochziehen, dann Shift oder ↓ halten. In der Luft machst du einen Backflip.</td></tr>
 <tr><td>▼ Kipppunkt</td><td>Fällt die Front, gib kurz Gas. Kippt sie nach hinten, tippe die Leertaste an.</td></tr>
 <tr><td>Wheelie-Tricks<br>auf der Sitzbank</td><td><div class="tricks"><span><kbd>1</kbd> Catwalk links</span><span><kbd>2</kbd> Catwalk rechts</span><span><kbd>3</kbd> Side Kick</span><span><kbd>4</kbd> Seat Stand</span></div>Mit derselben Taste wieder ausschalten.</td></tr>
-<tr><td>V</td><td>Zum Schleifen weiter hochziehen. Mit der Hinterbremse abfangen.</td></tr>
+<tr><td>V</td><td>Im Wheelie V halten. Du kannst Shift loslassen. Wenn der Balken rot wird, mit Leertaste abfangen.</td></tr>
 <tr><td>Enter, Shift rechts</td><td>Selber rauf- und runterschalten. G: Automatik</td></tr>
 <tr><td>S + W im Stand</td><td>Voll in den Begrenzer drehen</td></tr>
 <tr><td>Pfeil rauf</td><td>Nach vorn lehnen, mit S ein Stoppie</td></tr>
@@ -792,9 +1014,9 @@ body.man #gear:after{content:"M";font-size:.42em;margin-left:3px;vertical-align:
 <tr><td>C</td><td>Kamera wechseln. Verfolger, Weit, Helm, Lenker, Stunt rechts, Stunt links oder Rückblick.</td></tr>
 <tr><td>L</td><td>Mauszeiger festhalten oder lösen.</td></tr>
 <tr><td>R, T, P</td><td>Aufstellen, Ton, Garage</td></tr>
-<tr><td>Xbox-Controller</td><td>RT Gas, LT Vorderbremse, A Hinterbremse, linker Stick lenken, rechter Stick vor/zurück lehnen (Wheelie), seitlich kurz antippen für die Kamera. RB/LB schalten, R3 Automatik. X Superman, B No Hander, Y Heel Clicker, Steuerkreuz runter Nac Nac. Steuerkreuz rauf aufstellen, links/rechts/L3 Sitzbank-Tricks. View Karte, Menü Garage. In der Garage: Steuerkreuz oder linker Stick navigieren, A bestätigen, B zurück, Y Quests, View Startort, LB/RB Bike wechseln, rechter Stick drehen, X Tricks, Menü losfahren.</td></tr></tbody></table></div>
+<tr><td>Xbox-Controller</td><td>RT Gas, LT Vorderbremse, A Hinterbremse, linker Stick lenken, rechter Stick vor/zurück lehnen (Wheelie), seitlich kurz antippen für die Kamera. RB/LB schalten, R3 Automatik. X Superman, B No Hander, Y Heel Clicker, Steuerkreuz runter im Wheelie zum Scrapen, in der Luft Nac Nac. Steuerkreuz rauf aufstellen, links/rechts/L3 Sitzbank-Tricks. View Karte, Menü Garage. In der Garage: Steuerkreuz oder linker Stick navigieren, A bestätigen, B zurück, Y Quests, View Startort, LB/RB Bike wechseln, rechter Stick drehen, X Tricks, Menü losfahren.</td></tr></tbody></table></div>
 <div class="hud tc" id="tl"><button data-t="l" aria-label="Links">‹</button><button data-t="r" aria-label="Rechts">›</button></div>
-<div class="hud tc" id="tr"><button data-t="trick">Trick</button><button data-t="fw">Vor</button><button data-t="back">Wheelie</button><button data-t="rear">Drift</button><button data-t="br">Bremse</button><button data-t="gas">Gas</button></div>
+<div class="hud tc" id="tr"><button data-t="scrape">Scrape</button><button data-t="trick">Trick</button><button data-t="fw">Vor</button><button data-t="back">Wheelie</button><button data-t="rear">Drift</button><button data-t="br">Bremse</button><button data-t="gas">Gas</button></div>
 <script src="daten.js"></script>
 <script src="game.js"></script>
 </body>

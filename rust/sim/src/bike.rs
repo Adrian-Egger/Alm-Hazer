@@ -101,6 +101,10 @@ pub struct Bike {
     pub ragWY: f64,
     pub ragWZ: f64,
     pub ragRest: f64,
+    pub dead: f64,
+    pub powerLoss: f64,
+    pub missT: f64,
+    pub lockT: f64,
 }
 
 #[repr(C)]
@@ -127,7 +131,7 @@ pub struct Setup {
     pub two: f64,
     pub drag: f64,
     pub pop: f64,
-    pub grip: [f64; 4],
+    pub grip: [f64; 5],
 }
 #[repr(C)]
 #[derive(Default, Clone, Copy)]
@@ -229,7 +233,7 @@ impl Bike {
         self.z = self.hz - fz * s * e;
         self.y = self.hy + c * e - RW;
     }
-    fn wheelie(&self, th: f64, v: f64, i: Controls, rb: f64) -> f64 {
+    fn wheelie_020(&self, th: f64, v: f64, i: Controls, rb: f64) -> f64 {
         let pull = i.body.max(0.) * smooth(0.15, 0.85, v);
         let stroke = 1. - smooth(0.14, 0.46, self.pullTime);
         let torque = self.thr * (1.08 + 11.8 * stroke * pull) * (1. - rb);
@@ -239,6 +243,35 @@ impl Bike {
         gravity + torque + weight - 3.15 * (1. - pull) + 2.4 * i.body.min(0.)
             - brake
             - (4. + 3.3 * self.om.abs()) * self.om
+    }
+
+    fn wheelie(&self, th: f64, v: f64, i: Controls, rb: f64, lift: f64) -> f64 {
+        let scrape = i.scrape > 0. && self.dead == 0.;
+        let assist = if scrape && i.body >= 0. {
+            smooth(0.34, 0.57, th) * smooth(1.2, 2.8, v)
+        } else {
+            0.
+        };
+        let pull = (assist * 0.98).max(i.body).max(0.) * smooth(0.15, 0.85, v);
+        let stroke = 1. - smooth(0.14, 0.46, self.pullTime);
+        let torque = self.thr * lift * (1.08 + 11.8 * stroke * pull) * (1. - rb);
+        let guide = assist * (1. - rb);
+        let weight = guide * (2.16 - 0.5 * smooth(1., 1.4, th)) * pull - 3.15 * (1. - pull)
+            + 2.4 * i.body.min(0.);
+        let brake = rb * (3.15 + 6.9 * smooth(0.15, 0.38, self.rearHold));
+        let angle = th - (PI / 2. - 0.80);
+        let over = if i.scrape > 0. || self.scr > 0. {
+            0.
+        } else {
+            (angle - 0.34).max(0.) * (1. - rb)
+        };
+        let damp = guide
+            * smooth(1., 1.38, th)
+            * self.om.max(0.)
+            * (1.1 + 6. * smooth(0.72, 1.8, self.om));
+        1.85 * angle.sin() - damp + over * 14. + over * over * 60. + torque + weight
+            - brake
+            - (4. + 3.3 * self.om.abs()) * self.om / (1. + 7. * over)
     }
 
     // Clutch, sequential gearbox, limiter and two-stroke power band.
@@ -252,7 +285,7 @@ impl Bike {
         vf: &mut f64,
         vs: &mut f64,
         mu: f64,
-    ) -> f64 {
+    ) -> (f64, f64) {
         let b = self;
         let air = b.air != 0.;
         if m.auto != 0. {
@@ -359,6 +392,9 @@ impl Bike {
         }
         b.rpm += (target.min(if manual && !air { 1.42 } else { 1.03 }) - b.rpm)
             * (dt * if air { 6. } else { 14. }).min(1.);
+        if b.dead != 0. {
+            b.rpm = 0.;
+        }
         let n = b.rpm;
         let active = m.hard != 0.
             && (!air && (b.limiterHold > 0. || q >= 0.984) || n >= 0.984)
@@ -409,8 +445,18 @@ impl Bike {
         let mut acc = if b.shift > 0. || free || b.cut != 0. || *vf >= gs {
             0.
         } else {
-            b.thr * force.min(11.5)
+            b.thr * force.min(11.5) * (1. - b.powerLoss)
         };
+        if b.missT > 0. {
+            acc = 0.;
+        }
+        if b.dead != 0. {
+            acc = if !air && i.gas > 0.1 && *vf < 2.2 {
+                1.6
+            } else {
+                0.
+            };
+        }
         if manual {
             b.limiterHold = 0.;
             if gear > 0 {
@@ -439,7 +485,7 @@ impl Bike {
         if b.ov > 0. && b.wh == 0. {
             *vs -= kick * (v * 0.03).min(0.7);
         }
-        acc
+        (acc, force)
     }
 
     fn ground(&self, track: &impl Track, wheel: f64, compressed: f64) -> Surface {
@@ -469,6 +515,19 @@ impl Bike {
         track: &mut impl Track,
         surface: usize,
     ) -> u32 {
+        self.step_version::<false>(dt, i, m, track, surface)
+    }
+
+    /// The historical integration test replays the original Windows recording.
+    /// Game builds instantiate only the current dynamics.
+    pub fn step_version<const LEGACY: bool>(
+        &mut self,
+        dt: f64,
+        i: Controls,
+        m: &Setup,
+        track: &mut impl Track,
+        surface: usize,
+    ) -> u32 {
         let b = self;
         let air = b.air != 0.;
         let (fx, fz) = b.forward();
@@ -478,10 +537,17 @@ impl Bike {
         let v = vf.hypot(vs);
         b.st += (i.steer - b.st).clamp(-dt * 5.5, dt * 5.5);
         b.thr += (i.gas - b.thr).clamp(-dt * 9., dt * 5.);
-        let mu = m.grip[surface] * [1., 0.66, 0.74, 0.56][surface];
-        let acc = b.drive(dt, i, m, track, v, &mut vf, &mut vs, mu);
+        if b.dead != 0. {
+            b.thr = 0.;
+        }
+        let mu = m.grip[surface] * [1., 0.66, 0.74, 0.56, 0.42][surface];
+        let (acc, force) = b.drive(dt, i, m, track, v, &mut vf, &mut vs, mu);
         let fr = if air { 0. } else { i.brake };
-        let rb = if air { 0. } else { i.rear };
+        let rb = if air {
+            0.
+        } else {
+            i.rear.max(bit(b.lockT > 0.))
+        };
         let wh = b.wh != 0.;
         let drifting = !air && vs.abs() > 2. && v > 5.;
         let load = ((b.Fr + b.Ff) / G).clamp(0.25, 1.5);
@@ -607,6 +673,17 @@ impl Bike {
         };
         b.Ps += (b.Pg - b.Ps).clamp(-1.1 * dt, 9. * dt);
         let th = b.P - b.Ps;
+        let lift = if b.dead != 0. {
+            0.
+        } else if LEGACY || b.gear == 0. {
+            1.
+        } else {
+            mix(
+                smooth(3.2, 8.6, force * (1. - b.powerLoss)),
+                1.,
+                smooth(0.15, 0.35, th),
+            )
+        };
         let h = dt / 4.;
         let (mut ax, mut land, mut loads) = (0., 0.0_f64, [0.; 2]);
         let drive = acc * mix(1., mu, 0.25);
@@ -728,8 +805,12 @@ impl Bike {
             let (rear, front) = (wheels[0].contact, wheels[1].contact);
             let mut al;
             if rear && !front && !air && (c > 0.2 || wh) {
-                al = b.wheelie(th, v, i, rb);
-                if body > 0. && b.thr > 0. {
+                al = if LEGACY {
+                    b.wheelie_020(th, v, i, rb)
+                } else {
+                    b.wheelie(th, v, i, rb, lift)
+                };
+                if (body > 0. || !LEGACY && i.scrape > 0.) && b.thr > 0. {
                     b.pullTime += h;
                 }
                 b.vy += al * 0.62 * c.max(0.) * h;
@@ -749,13 +830,13 @@ impl Bike {
                 al = tq;
                 if !air && (rear || front) {
                     if body > 0. && b.thr > 0.15 && fr == 0. && rb == 0. {
-                        al += body * (m.pop + 12.) * b.thr * smooth(0.15, 0.81, vf);
+                        al += lift * body * (m.pop + 12.) * b.thr * smooth(0.15, 0.81, vf);
                     }
                     if body < 0. && fr != 0. {
                         al += body * 7.;
                     }
                     if body > 0. && fr == 0. && rb == 0. && v > 4. {
-                        al += body * 2.2;
+                        al += lift * body * 2.2;
                     }
                 }
                 if rear || front {
@@ -850,7 +931,13 @@ impl Bike {
             }
             b.om = b.om.min(0.);
             b.scr = 0.12;
-            let stress = 0.15 + 0.45 * b.thr + 0.03 * drive + 0.18 * bit(i.scrape != 0.) - 2.5 * rb;
+            let stress = if LEGACY {
+                0.15 + 0.45 * b.thr + 0.03 * drive + 0.18 * bit(i.scrape != 0.) - 2.5 * rb
+            } else {
+                (0.15 + 0.45 * b.thr + 0.03 * drive + 0.12 * bit(i.scrape != 0.))
+                    * if i.scrape != 0. { 0.76 } else { 1. }
+                    - 2.5 * rb
+            };
             b.press = (b.press + stress * dt).clamp(0., 1.);
             if b.press >= 1. {
                 return 5;
@@ -862,7 +949,11 @@ impl Bike {
         } else {
             b.scr = (b.scr - dt).max(0.);
             if b.scr == 0. {
-                b.press = 0.;
+                b.press = if !LEGACY && b.wh != 0. {
+                    (b.press - (0.9 + 2.5 * rb) * dt).max(0.)
+                } else {
+                    0.
+                };
             }
         }
         if !rear && !front {

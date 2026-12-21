@@ -122,7 +122,27 @@ export class World {
       return { x, z, yaw, t, ...R, fx, fz, a, b };
     });
     this.circles = []; this.boxes = []; this.cgrid = new Map();
+    this.puddles(); this.shops = [];
   }
+  // Gatschlacken auf Schotter, Erde und in nassen Wiesenmulden: Ellipsen in Fahrtrichtung.
+  puddles() {
+    const R = rng(909), P = this.pud = [], grid = this.pgrid = new Map();
+    const add = (x, z, a, b, dx, dz) => { const q = { x, z, a, b, dx, dz, h: this.ground(x, z, true).h }; P.push(q); const k = Math.floor((z + HALF) / 12) * 420 + Math.floor((x + HALF) / 12); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const kk = k + j * 420 + i; let l = grid.get(kk); if (!l) grid.set(kk, l = []); l.push(q); } };
+    for (const r of this.roads) {
+      if (r.type === 'asphalt') continue; const gap = r.type === 'dirt' ? 30 : 46, n = r.s.length;
+      for (let i = 4; i < n - 4; i += Math.max(1, Math.round(gap * (.6 + R() * .8) / r.step))) {
+        const q = r.s[i]; if (Math.abs(q.sl) > .08 || q.tu) continue;
+        const o = (R() - .5) * (r.w - 1.6); add(q.x - q.dz * o, q.z + q.dx * o, 1.1 + R() * 1.6, .7 + R() * .7, q.dx, q.dz);
+      }
+    }
+    // Wiesen im Tal: nur in flachen, tiefen Mulden abseits der Straßen
+    for (let i = 0, c = 0; i < 900 && c < 46; i++) {
+      const x = (R() - .5) * 900, z = (R() - .5) * 900, g = this.ground(x, z, true); if (g.type !== 'grass' || g.d < 6 || g.h > 30 || g.h < WATER + 1.5) continue;
+      if (Math.abs(this.terrain(x + 3, z) - this.terrain(x - 3, z)) + Math.abs(this.terrain(x, z + 3) - this.terrain(x, z - 3)) > .25) continue;
+      const a = R() * 6.3; add(x, z, 1.8 + R() * 2.4, 1.2 + R() * 1.4, Math.cos(a), Math.sin(a)); c++;
+    }
+  }
+  mudAt(x, z) { const l = this.pgrid?.get(Math.floor((z + HALF) / 12) * 420 + Math.floor((x + HALF) / 12)); if (l) for (const q of l) { const u = (x - q.x) * q.dx + (z - q.z) * q.dz, v = (x - q.x) * -q.dz + (z - q.z) * q.dx; if ((u / q.a) ** 2 + (v / q.b) ** 2 < 1) return q; } return null; }
   // neue Strassen setzen genau rechtwinklig an der bestehenden an
   square(r) {
     if (!['tunnel', 'hoch', 'dorf', 'bruchzu', 'feldzu', 'wald', 'westpass', 'suedpass', 'westschotter', 'westberg', 'suedberg', 'hoehwest', 'hoehsued', 'panorama'].includes(r.id)) return r.p; let p = r.p.map(a => [...a]);
@@ -308,6 +328,7 @@ export class World {
     }
     if (type === 'grass' && x > 780 && inBruch(x, z)) type = 'gravel';
     if (type === 'grass' && this.rdist(x, z) < .8) type = 'gravel'; // Bachbett und Seeufer
+    if (type !== 'asphalt' && this.pgrid && this.mudAt(x, z)) type = 'mud';
     let ramp = null;
     if (!noRamp) for (const q of this.ramps) {
       const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > 60) continue;
@@ -323,7 +344,7 @@ export class World {
 }
 
 // ---------------------------------------------------------------- Texturen
-function canvasTex(w, h, draw, rep = true) {
+export function canvasTex(w, h, draw, rep = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
@@ -434,7 +455,7 @@ export function buildScene(world, props, scene, q, trees) {
   const tmat = groundMat(low);
   const M = N + 1, H = world.H, T = 50, col = new THREE.Color(), c2 = new THREE.Color();
   const nrm = (i, j) => { const l = H[j * M + Math.max(0, i - 1)], r = H[j * M + Math.min(N, i + 1)], a = H[Math.max(0, j - 1) * M + i], b = H[Math.min(N, j + 1) * M + i]; const v = new THREE.Vector3(l - r, 2 * CELL, a - b); return v.normalize(); };
-  const C = { a: new THREE.Color('#6b8a3d'), b: new THREE.Color('#547433'), c: new THREE.Color('#94a052'), rock: new THREE.Color('#8b8a84'), rock2: new THREE.Color('#6e6c68'), snow: new THREE.Color('#f3f6fa'), dirt: new THREE.Color('#8d7a55'), forest: new THREE.Color('#3f5c2b'), kies: new THREE.Color('#9b9483') };
+  const C = { a: new THREE.Color('#6b8a3d'), b: new THREE.Color('#547433'), c: new THREE.Color('#94a052'), rock: new THREE.Color('#8b8a84'), rock2: new THREE.Color('#6e6c68'), snow: new THREE.Color('#f3f6fa'), dirt: new THREE.Color('#8d7a55'), forest: new THREE.Color('#3f5c2b'), kies: new THREE.Color('#9b9483'), bloom: new THREE.Color('#c9c36a') };
   world.forest = (x, z) => fbm(x / 90 + 31, z / 90 + 5, 3);
   for (let tj = 0; tj < N / T; tj++) for (let ti = 0; ti < N / T; ti++) {
     const far = (() => { const x = (ti + .5) * T * CELL - HALF, z = (tj + .5) * T * CELL - HALF; for (const r of world.roads) for (let i = 0; i < r.s.length; i += 6) if (Math.abs(r.s[i].x - x) < 235 && Math.abs(r.s[i].z - z) < 235) return false; return true; })(), st_ = far ? 2 : 1;
@@ -447,6 +468,7 @@ export function buildScene(world, props, scene, q, trees) {
       pos.set([x, h, z], k * 3); nor.set([v.x, v.y, v.z], k * 3);
       const q = fbm(x / 60, z / 60, 3), fld = hash(Math.floor((x + z * .3) / 46), Math.floor((z - x * .3) / 62));
       col.copy(C.a).lerp(C.b, sstep(.35, .65, q)); if (h < 25) col.lerp(C.c, fld > .62 ? .5 : fld > .4 ? .18 : 0);
+      if (h < 60 && fld > .4) { const a = fld * 9, u = (x * Math.cos(a) + z * Math.sin(a)) / 7; col.multiplyScalar(Math.floor(u) % 2 ? 1.06 : .95); if (fld > .82) col.lerp(C.bloom, .22); } // gemähte Streifen, Blumenwiese
       if (world.forest(x, z) > .56) col.lerp(C.forest, .55);
       const st = 1 - v.y; col.lerp(c2.copy(C.rock).lerp(C.rock2, q), sstep(.17, .33, st + (q - .5) * .1));
       col.lerp(C.rock, sstep(125, 165, h + q * 30) * .8); col.lerp(C.snow, sstep(165, 200, h + q * 40) * sstep(.55, .3, st));
@@ -609,6 +631,11 @@ export function buildScene(world, props, scene, q, trees) {
     if (Math.abs(x - PARK.x) < 72 && Math.abs(z - PARK.z) < 54 || Math.abs(x - KART.x) < KART.w / 2 && Math.abs(z - KART.z) < KART.d / 2 || !free(x, z, 4) || world.ramps.some(q => Math.hypot(q.x - x, q.z - z) < 12 || (a => a > -42 && a < 80 && Math.abs((x - q.x) * -q.fz + (z - q.z) * q.fx) < 7)((x - q.x) * q.fx + (z - q.z) * q.fz))) continue;
     const leaf = hh < 30 && R() < (f < .55 ? .6 : .14), k = (leaf ? 2 : 0) + (R() < .45 ? 1 : 0); T4[k].push({ x, y: hh - .12, z, yaw: R() * 6.3, s: .72 + R() * .55, sy: .9 + R() * .25, c: R() }); world.addCircle(x, z, leaf ? .26 : .24, hh + 6, 'baum'); cnt++;
   }
+  // Hecken und Büsche entlang der Talstraßen und Feldraine (kleine Laubbäume, ohne Kollision)
+  for (const r of world.roads) { if (!['tal', 'gasse', 'schotter', 'seeweg', 'dorf', 'ring', 'westring', 'suedring', 'westschotter'].includes(r.id)) continue; const n = r.s.length;
+    for (let i = 3; i < n - 3; i += 2) { if (R() > .16) continue; const q = r.s[i], sd = R() < .5 ? 1 : -1, o = r.w / 2 + 4 + R() * 7, x = q.x - q.dz * o * sd, z = q.z + q.dx * o * sd, hh = world.terrain(x, z);
+      if (roadGap(x, z) < 3.5 || !free(x, z, 3) || hh < WATER + 2 || world.rdist(x, z) < 3 || lane(x, z, 6)) continue;
+      for (let k = 0; k < 2 + R() * 3; k++) T4[2 + (R() < .5 ? 1 : 0)].push({ x: x + q.dx * k * 1.6, y: world.terrain(x + q.dx * k * 1.6, z + q.dz * k * 1.6) - .5, z: z + q.dz * k * 1.6, yaw: R() * 6.3, s: .2 + R() * .14, sy: .7 + R() * .3, c: R() }); } }
   const pm = plantMat(TX.plants), tint = (c, o) => o.setRGB(1.0 + c * .5, 1.05 + c * .4, .95 + c * .3), tc = new THREE.Color(), cap = [420, 700, 1000][q], Rn = [62, 95, 125][q];
   const near = kinds.map((n, k) => { let g; trees.getObjectByName(n).traverse(o => { if (o.isMesh) g = o.geometry.clone(); }); const p = g.attributes.position, nn = new Float32Array(p.count * 3), v = new THREE.Vector3(); g.computeBoundingBox(); const top = g.boundingBox.max.y; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (k < 2) v.set(v.x, .55 + Math.hypot(v.x, v.z) * .2, v.z).normalize(); else { v.y -= top * .56; v.normalize(); v.y += .45; v.normalize(); } v.toArray(nn, i * 3); } g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); const im = new THREE.InstancedMesh(g, pm, cap); im.count = 0; im.frustumCulled = false; im.castShadow = true; im.receiveShadow = !low; im.setColorAt(0, tc); scene.add(im); return im; });
   { // ein einziges Mesh fuer alle fernen Baeume
@@ -624,6 +651,7 @@ export function buildScene(world, props, scene, q, trees) {
   { const n = [1500, 4600, 9000][q], W = [26, 36, 48][q], mk = (u0, fl) => { const g = new THREE.BufferGeometry(), p = [], u = [], nn = [], ix = []; for (let k = 0; k < 2; k++) { const a = k * Math.PI / 2 + .4, c = Math.cos(a) * .42, s = Math.sin(a) * .42, b = k * 4; p.push(-c, 0, -s, c, 0, s, c, fl, s, -c, fl, -s); u.push(u0 + .01, .5, u0 + .24, .5, u0 + .24, .256, u0 + .01, .256); for (let i = 0; i < 4; i++) nn.push(0, 1, 0); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); return g; };
     const gm = plantMat(TX.plants, { sway: '.06*position.y', at: .35 }), Q = rng(6), F = []; for (const [u0, hh, cn] of [[.5, .40, n * .86 | 0], [.75, .46, n * .14 | 0]]) { const im = new THREE.InstancedMesh(mk(u0, hh), gm, cn); im.frustumCulled = false; im.receiveShadow = true; im.setColorAt(0, tc); scene.add(im); F.push([im, Array.from({ length: cn }, () => ({ u: Q() * W, v: Q() * W, r: Q() * 6.3, s: .55 + Q() * .75, c: Q(), kx: 1e9, kz: 1e9 }))]); }
     up.grass = (px, pz) => { for (const [im, O] of F) { let ch = false; for (let i = 0; i < O.length; i++) { const o = O[i], kx = Math.round((px - o.u) / W), kz = Math.round((pz - o.v) / W); if (kx === o.kx && kz === o.kz) continue; o.kx = kx; o.kz = kz; ch = true; const x = o.u + kx * W, z = o.v + kz * W, g = world.ground(x, z, true), ok = g.type === 'grass' && g.d > .5 && world.rdist(x, z) > 1.5 && !(g.d < 8 && world.TU[Math.round((z + HALF) / CELL) * (N + 1) + Math.round((x + HALF) / CELL)]) && g.h > WATER + .5 && g.h < 145 && !(world.forest(x, z) > .6 && o.c > .4); dummy.position.set(x, g.h - .03, z); dummy.rotation.set(0, o.r, 0); dummy.scale.setScalar(ok ? o.s * (g.d < 1.4 ? .6 : 1) : 0); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); tc.setRGB(1.45 + o.c * .5, 1.5 + o.c * .4, 1.15 + o.c * .4); im.setColorAt(i, tc); } if (ch) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } } }; }
+  up.extra = { gh, free, roadGap, lane };
   up.tick = dt => { wind.value += dt; if (up.riverN) up.riverN.offset.y -= dt * .5; TX.water_n.offset.set(wind.value * .006, wind.value * .009); };
   return up;
 }

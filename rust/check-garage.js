@@ -121,7 +121,34 @@ window.checkGarage=async game=>{
     check(game.B.man && manual(),'Handwahl wieder aktiv');
     key('KeyG');check(!game.B.man && !manual(),'Manuell aus');
     pad(9);money(balance);
-    return {keyboard:true,controller:true,quests:116,bikes:16,shop:true,invoice:order.children.length,gear:true};
+    // Werkbank über den sichtbaren Menüknopf öffnen. Tastatur und Pad
+    // benutzen dieselben Aktionen wie ein normaler Fensterstart.
+    const beforeMotor=JSON.stringify(save.wear),far=game.cam.far;
+    find('#motorB',next,28);enter();tick();
+    check(game.mode==='repair'&&$('#rp').dataset.mode==='bench','Werkbank');
+    open('#rpPin');
+    const renderMotor=()=>{
+      tick();game.renderer.render(game.scene,game.cam);
+      check(game.renderer.info.render.triangles>2500,'Werkstatt zeichnen');
+    };
+    renderMotor();
+    pad(5);check($('#rp').dataset.mode==='explode','Explosionsansicht');renderMotor();
+    pad(5);check($('#rp').dataset.mode==='slice'&&game.renderer.localClippingEnabled,'Schnitt');renderMotor();
+    const angle=$('#rpCrank').value;
+    A();tick();const paused=$('#rpCrank').value;tick();
+    check(paused===$('#rpCrank').value&&angle!==null,'Kurbeltrieb pausiert');
+    B();check($('#rp').dataset.mode==='bench'&&!game.renderer.localClippingEnabled,'Zurück zur Werkbank');
+    A();for(let i=0;i<92;i++)tick();
+    check($('#rpSteps [data-step="kerze"]').dataset.state==='done','Kerze ausgebaut');
+    key('KeyU');enter();
+    for(let i=0;i<80;i++)tick();
+    key('Space');for(let i=0;i<70;i++)tick();
+    check($('#rpSteps [data-step="kerze"]').dataset.state!=='done','Kerze eingesetzt');
+    pad(2);open('#rpModal');B();
+    key('KeyH');open('#rpModal');esc();esc();tick();
+    check(game.mode==='garage'&&!$('#rp')&&game.cam.far===far,'Rückkehr zur Garage und Sichtweite');
+    check(beforeMotor===JSON.stringify(save.wear),'Übung ohne Verschleiß');money(balance);
+    return {keyboard:true,controller:true,quests:116,bikes:16,shop:true,invoice:order.children.length,gear:true,workbench:true};
   }finally{
     if(old)Object.defineProperty(navigator,'getGamepads',old);
     else delete navigator.getGamepads;
