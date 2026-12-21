@@ -295,7 +295,12 @@ export class QuestBook {
     this.best('catTime',a.catTime);
     this.best('catBest',a.catBest);
     const id = this.bike?.spec.id;
-    if (id && !this.data.catBikes.includes(id)) this.best('catFleet',this.data.catBikes.push(id));
+    if (id && !this.data.catBikes.includes(id)) {
+      // Retired variants may have earned separate credits before their IDs merged.
+      const count = Math.max(this.stats.catFleet || 0, this.data.catBikes.length);
+      this.data.catBikes.push(id);
+      this.best('catFleet',count + 1);
+    }
   }
 
   land(L, pose, b=this.bike) {

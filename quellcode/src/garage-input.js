@@ -41,7 +41,16 @@ export function garageInput({root,dialog,actions}) {
     }
     return groups;
   }
+  const order=dialog.querySelector('#orderList');
+  function scrollOrder(step, edge=false) {
+    const end=order.scrollHeight-order.clientHeight;
+    if(end<=1)return false;
+    const dy=(step==='down'?1:-1)*order.clientHeight*.7;
+    order.scrollTop=edge?(dy>0?end:0):order.scrollTop+dy;
+    return true;
+  }
   function direction(step) {
+    if(dialog.open && (step==='up'||step==='down') && scrollOrder(step))return;
     const active=current();
     if(actions.home() && (step==='left'||step==='right') && (!active || active.id==='go' || active.id==='bikesB' && device==='keys')) {
       actions.swap(step==='left'?-1:1);
@@ -80,6 +89,11 @@ export function garageInput({root,dialog,actions}) {
       if(!e.repeat)k==='Escape'?actions.back():activate();
       return;
     }
+    if(dialog.open && (k==='PageUp'||k==='PageDown')){
+      e.preventDefault();
+      scrollOrder(k==='PageDown'?'down':'up',true);
+      return;
+    }
     if(dialog.open||e.repeat)return;
     if(k==='KeyQ')actions.quests();
     if(k==='KeyM')actions.routes();
@@ -97,6 +111,7 @@ export function garageInput({root,dialog,actions}) {
     setDevice('pad');
     if(edges[1])return actions.back();
     if(edges[0])return activate();
+    if(dialog.open && (edges[4]||edges[5]))return scrollOrder(edges[5]?'down':'up',true);
     if(!dialog.open) {
       if(edges[3])return actions.quests();
       if(edges[8])return actions.routes();

@@ -101,7 +101,8 @@ h1,h2,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
  <dialog id="purchase" aria-labelledby="purchaseTitle">
   <h2 id="purchaseTitle">Kauf bestätigen</h2>
   <p id="orderName"></p>
-  <ul id="orderList"></ul>
+  <ul id="orderList" aria-label="Bestellte Teile und Farben"></ul>
+  <div id="orderHint" hidden><kbd>↑ ↓</kbd> Liste scrollen <kbd>← →</kbd> Auswählen</div>
   <dl><div><dt>Preis</dt><dd id="totalPrice"></dd></div><div><dt>Danach übrig</dt><dd id="leftOver"></dd></div></dl>
   <div class="tabs"><button id="cancelOrder" autofocus><kbd data-pad="B">Esc</kbd>Abbrechen</button><button class="gas" id="confirmOrder"><kbd data-pad="A">Enter</kbd>Kaufen</button></div>
  </dialog>

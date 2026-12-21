@@ -175,7 +175,9 @@ impl Event<'_> {
         self.best("catTime", n(&a["catTime"]));
         if yes(&data["newBike"]) {
             out["addBike"] = json!(true);
-            self.best("catFleet", n(&data["count"]) + 1.);
+            // Several legacy bikes may now share one entry in catBikes.
+            let count = n(&self.stats["catFleet"]).max(n(&data["count"]));
+            self.best("catFleet", count + 1.);
         }
     }
     fn land(&mut self, data: &V) {

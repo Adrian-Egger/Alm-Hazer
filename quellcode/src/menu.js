@@ -205,12 +205,17 @@ export function createMenu({save,quests,choose,bikeIds,specs,preview,store,fmt,
 
   // Ausschließlich der hier hinterlegte Auftrag darf Credits abbuchen. Beim
   // Bestätigen prüft die Werkstatt den Inhalt gegen die aktuelle Auswahl.
+  const orderList=$('orderList');
+  function orderHint(){
+    $('orderHint').hidden=!dialog.open||orderList.scrollHeight<=orderList.clientHeight+1;
+  }
+  new ResizeObserver(orderHint).observe(orderList);
   function confirm(title,items,cost,commit) {
     if(pending||dialog.open||!Number.isSafeInteger(cost)||cost<0||!(cost<=save.coins))return;
     if(!cost)return commit();
     pending={commit,opener:document.activeElement};
     $('orderName').textContent=title;
-    $('orderList').replaceChildren(...items.map(([name,price])=>{
+    orderList.replaceChildren(...items.map(([name,price])=>{
       const li=document.createElement('li'),v=document.createElement('span');
       v.textContent=price?fmt(price)+' CR':'Gekauft';
       li.append(name,v);
@@ -219,6 +224,8 @@ export function createMenu({save,quests,choose,bikeIds,specs,preview,store,fmt,
     $('totalPrice').textContent=fmt(cost)+' CR';
     $('leftOver').textContent=fmt(save.coins-cost)+' CR';
     dialog.showModal();
+    orderList.scrollTop=0;
+    orderHint();
     input.focus($('confirmOrder'));
   }
   function cancel(){

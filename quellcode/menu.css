@@ -217,6 +217,8 @@
 #garage #orderList{max-height:27vh;display:grid;gap:.35em;color:#dce7ed;border-bottom:var(--rule);padding:0 0 .9em}
 #orderList li{display:flex;justify-content:space-between;align-items:center;gap:.5em}
 #orderList span{white-space:nowrap}
+#orderHint{display:flex;align-items:center;gap:.45em;margin:.68em 0 0;color:#dce7ed;font-size:.95em}
+#orderHint kbd+kbd{margin-left:.5em}
 #purchase dl{margin:.68em 0 1.1em}
 #purchase dl div{padding:.36em 0;border:none}
 #purchase dd{font-size:1.22em;font-weight:700}

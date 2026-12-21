@@ -84,6 +84,8 @@ KTM (1.350 CR) oder Titan mit FMF bei der Yamaha (1.150 CR).
 Hast du die Anlage bereits im alten Spiel gekauft, montierst du sie gratis.
 Vor einem Kauf siehst du den Preis und wie viele Credits dir danach bleiben.
 Gekaufte Teile montierst du gratis. Ohne Bestätigung zahlst du nichts.
+In langen Bestelllisten scrollst du mit Pfeil hoch und runter, dem Steuerkreuz
+oder dem linken Stick. Links und rechts wechselt zwischen Abbrechen und Kaufen.
 
 Werkstatt
 Pops & Bangs kostet 200 Credits, Hardcut 300 Credits pro Variante.

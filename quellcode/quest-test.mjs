@@ -1,5 +1,6 @@
 // Run with node quest-test.mjs. No DOM, WebGL or writable profile required.
 import assert from 'node:assert/strict';
+import { migrateBikes } from './src/roster.js';
 import { QuestBook } from './src/quests.js';
 
 const goals = [['w50','Wheelie über 50 m'],['bell','Alle Glocken'],['kart','Kartbahn unter 38 Sekunden']];
@@ -114,4 +115,28 @@ book.combo(1000000,12);
 step(500);
 assert.equal(rewards.size,counts);
 assert.equal(book.list().filter(q=>q.done && !q.legacy).length,counts);
+// Distinct completed Catwalks from 0.2 may now belong to one garage entry.
+// Reusing that bike adds nothing. Landing on a new one must still give 3/3.
+for(const [a,b,current] of [['yz429','yzfmf','yzworks'],['ruby','factory','violet']]){
+  const old={bike:a,coins:0,rec:{},fit:{},own:{},paint:{},done:[],bells:[],
+    quests:{stats:{catFleet:2},done:[],pin:'catFleet-3',bikes:{},catBikes:[a,b]}};
+  const reward=q=>{if(q.id==='catFleet-3')old.coins+=q.reward;};
+  const load=data=>new QuestBook(migrateBikes(data),goals,()=>{},reward);
+  const land=(book,id)=>{
+    book.bike={spec:{id}};
+    book.trick('w',{d:10,catBest:10,catTotal:10,catTime:1,tricks:new Set([1])});
+  };
+  const migrated=load(old);
+  assert.deepEqual(old.quests.catBikes,[current]);
+  land(migrated,current);
+  assert.equal(migrated.pinned().value,2);
+  assert.equal(old.coins,0);
+  land(migrated,'rrworks');
+  assert.equal(old.quests.stats.catFleet,3);
+  assert.equal(migrated.pinned(),null);
+  assert.equal(old.coins,240);
+  const reopened=load(JSON.parse(JSON.stringify(old)));
+  land(reopened,'rr50');
+  assert.equal(old.coins,240);
+}
 console.log(counts + ' quests passed, including rewards, pins, resets, legacy and persistence.');

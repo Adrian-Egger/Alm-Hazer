@@ -334,6 +334,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #garage #orderList{max-height:27vh;display:grid;gap:.35em;color:#dce7ed;border-bottom:var(--rule);padding:0 0 .9em}
 #orderList li{display:flex;justify-content:space-between;align-items:center;gap:.5em}
 #orderList span{white-space:nowrap}
+#orderHint{display:flex;align-items:center;gap:.45em;margin:.68em 0 0;color:#dce7ed;font-size:.95em}
+#orderHint kbd+kbd{margin-left:.5em}
 #purchase dl{margin:.68em 0 1.1em}
 #purchase dl div{padding:.36em 0;border:none}
 #purchase dd{font-size:1.22em;font-weight:700}
@@ -633,7 +635,8 @@ body.ride #tools button:hover{box-shadow:inset 0 -3px var(--signal)}
  <dialog id="purchase" aria-labelledby="purchaseTitle">
   <h2 id="purchaseTitle">Kauf bestätigen</h2>
   <p id="orderName"></p>
-  <ul id="orderList"></ul>
+  <ul id="orderList" aria-label="Bestellte Teile und Farben"></ul>
+  <div id="orderHint" hidden><kbd>↑ ↓</kbd> Liste scrollen <kbd>← →</kbd> Auswählen</div>
   <dl><div><dt>Preis</dt><dd id="totalPrice"></dd></div><div><dt>Danach übrig</dt><dd id="leftOver"></dd></div></dl>
   <div class="tabs"><button id="cancelOrder" autofocus><kbd data-pad="B">Esc</kbd>Abbrechen</button><button class="gas" id="confirmOrder"><kbd data-pad="A">Enter</kbd>Kaufen</button></div>
  </dialog>

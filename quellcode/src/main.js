@@ -240,7 +240,14 @@ document.querySelector('[data-t="trick"]')?.addEventListener('pointerdown', () =
   if (mode === 'ride' && isWheelie(B)) B.stunt.toggle(1, B);
 });
 // Schalten: der erste Druck stellt auf Hand um, G holt die Automatik zurueck
-function manual(on) { B.man = save.man = on; B.want = 0; store(); document.body.classList.toggle('man', on); toast(on ? 'Selber schalten: Enter rauf, Shift rechts runter' : 'Automatik'); }
+function manual(on) {
+  if (B.spec.auto) return toast(B.spec.name+' schaltet von selber');
+  B.man = save.man = on;
+  B.want = 0;
+  store();
+  document.body.classList.toggle('man', on);
+  toast(on ? 'Selber schalten mit Enter und rechter Umschalttaste' : 'Automatik');
+}
 function gear(d) { if (B.spec.auto) return toast(B.spec.name+' schaltet von selber'); if (!B.man) manual(true); if (B.crash) return; B.want = clamp((B.want || 0) + d, -5, 5); }
 // ---------------------------------------------------------------- Xbox-Controller
 // Belegung (Standard im Browser): A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7, View 8, Menue 9, L3 10, R3 11, Steuerkreuz 12-15
@@ -412,7 +419,14 @@ let last = null; function ride(where=menu.route) {
   if(want!==save.bike) {const id=want; getBike(id).then(()=>{if(mode==='garage'&&want===id&&save.bike===id)ride(where);}).catch(()=>{});return;}
   if(locked(save,save.bike)){access(save.bike);return;}
   menu.close(false);
-  shopOpen(false); scene.add(view.root); view.r.visible=true; $('coins').textContent = fmt(save.coins); sound.start(); if (sound.ready) sound.ready.then(() => sound.ignite()); resetRun(); B.man=!!save.man; const p = spawn(where); B.reset(p.x, p.z, p.yaw); mode = 'ride'; document.body.className = 'ride'; drag = null; rideFocus.start(); look = 0; T.clear(); $('combo').classList.remove('on', 'ok', 'lost'); $('why').classList.remove('on'); $('pts').textContent = fmt(save.pts); $('bells').textContent = save.bells.length; $('help').classList.remove('on');
+  shopOpen(false); scene.add(view.root); view.r.visible=true; $('coins').textContent = fmt(save.coins); sound.start(); if (sound.ready) sound.ready.then(() => sound.ignite()); resetRun();
+  B.man = !!save.man && !B.spec.auto;
+  const p = spawn(where);
+  B.reset(p.x, p.z, p.yaw);
+  mode = 'ride';
+  document.body.className = 'ride';
+  document.body.classList.toggle('man', B.man);
+  drag = null; rideFocus.start(); look = 0; T.clear(); $('combo').classList.remove('on', 'ok', 'lost'); $('why').classList.remove('on'); $('pts').textContent = fmt(save.pts); $('bells').textContent = save.bells.length; $('help').classList.remove('on');
   if (!save.seen) {
     save.seen=1; store();
     toast(coarse?'Steuerung oben antippen':'W + Shift links für Wheelie   ·   H für Hilfe');

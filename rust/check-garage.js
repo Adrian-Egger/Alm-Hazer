@@ -87,7 +87,41 @@ window.checkGarage=async game=>{
     pad(5);focus('#buy');A();open('#purchase');A();money(oldCoins-560);
     B();closed('#shop');
     pad(9);check(game.mode==='ride','Fahrt');pad(9);check(game.mode==='garage','Zurück');
-    return {keyboard:true,controller:true,quests:116,bikes:16,shop:true};
+    // The full invoice can exceed the viewport. Test using actual paint changes.
+    const balance=save.coins;
+    game.select('gams');
+    save.coins=2000;
+    $('#shopB').click();$('#tabF').click();
+    const areas=Array.from(document.querySelectorAll('#shopIn [data-a]'),el=>el.dataset.a).slice(0,10);
+    for(const area of areas){
+      $('#shopIn [data-a="'+area+'"]').click();
+      $('#shopIn [data-i]:not([data-i="0"])[aria-pressed=false]').click();
+    }
+    pad(5);focus('#buy');A();open('#purchase');
+    const order=$('#orderList');
+    check(order.children.length===10 && !order.scrollTop,'Warenkorb');
+    if(order.scrollHeight>order.clientHeight+1){
+      open('#orderHint');down();check(order.scrollTop>0,'Scrollen mit Steuerkreuz');
+      stick(1,-1);check(!order.scrollTop,'Scrollen mit Stick');
+      pad(5);check(order.scrollTop+order.clientHeight>=order.scrollHeight-1,'Letzte Position');
+      focus('#confirmOrder');key('PageUp');check(!order.scrollTop,'Bild auf');
+      key('ArrowDown');check(order.scrollTop>0,'Scrollen mit Pfeiltaste');
+      key('ArrowLeft');focus('#cancelOrder');key('ArrowRight');focus('#confirmOrder');
+    }
+    B();money(2000);A();open('#purchase');check(!order.scrollTop,'Liste beim Öffnen');
+    B();B();money(2000);closed('#shop');
+    save.coins=balance;
+    game.select('rrworks');
+    $('#settingsB').click();if(!save.man)$('#transmission').click();esc();
+    const manual=()=>getComputedStyle($('#gear'),'::after').content.includes('M');
+    pad(9);check(game.mode==='ride' && game.B.man && manual(),'Manuelle Ganganzeige');
+    pad(9);game.select('puch');pad(9);
+    check(!game.B.man && !manual() && save.man,'Automatik mit gespeicherter Handwahl');
+    pad(9);game.select('rrworks');pad(9);
+    check(game.B.man && manual(),'Handwahl wieder aktiv');
+    key('KeyG');check(!game.B.man && !manual(),'Manuell aus');
+    pad(9);money(balance);
+    return {keyboard:true,controller:true,quests:116,bikes:16,shop:true,invoice:order.children.length,gear:true};
   }finally{
     if(old)Object.defineProperty(navigator,'getGamepads',old);
     else delete navigator.getGamepads;
